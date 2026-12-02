@@ -1,0 +1,12 @@
+{
+  "name": "SınavKoç — Akıllı Sınav Hazırlık",
+  "short_name": "SınavKoç",
+  "lang": "tr",
+  "start_url": "/panel",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,36 @@
+import { describe, it, expect } from "vitest";
+import { review, isAnswerCorrect, calcNet, MASTER_STREAK } from "../src/lib/srs";
+
+const base = { easeFactor: 2.5, intervalDays: 0, streak: 0 };
+describe("aralıklı tekrar", () => {
+  it("tek doğru cevap soruyu öğrenilmiş saymaz", () => {
+    const r = review(base, true);
+    expect(r.mastered).toBe(false);
+    expect(r.intervalDays).toBe(1);
+  });
+  it("aralık doğru cevaplarla büyür, art arda N doğruda öğrenilir", () => {
+    let s = { ...base }; let r = review(s, true);
+    const intervals: number[] = [];
+    for (let i = 0; i < MASTER_STREAK; i++) { r = review(s, true); s = r; intervals.push(r.intervalDays); }
+    expect(intervals[1]).toBeGreaterThan(intervals[0]);
+    expect(r.mastered).toBe(true);
+  });
+  it("yanlış cevap seriyi ve aralığı sıfırlar, kolaylığı düşürür", () => {
+    const r = review({ easeFactor: 2.5, intervalDays: 10, streak: 2 }, false);
+    expect(r).toMatchObject({ streak: 0, intervalDays: 0, mastered: false });
+    expect(r.easeFactor).toBeLessThan(2.5);
+    expect(review({ easeFactor: 1.3, intervalDays: 0, streak: 0 }, false).easeFactor).toBe(1.3);
+  });
+});
+describe("cevap kontrolü", () => {
+  it("çoklu cevapta tüm doğrular seçilmeli, fazlası/eksiği yanlış", () => {
+    expect(isAnswerCorrect(["a", "c"], ["c", "a"])).toBe(true);
+    expect(isAnswerCorrect(["a"], ["a", "c"])).toBe(false);
+    expect(isAnswerCorrect(["a", "b", "c"], ["a", "c"])).toBe(false);
+    expect(isAnswerCorrect([], ["a"])).toBe(false);
+  });
+  it("net hesabı (4 yanlış 1 doğruyu götürür)", () => {
+    expect(calcNet(30, 8, 0.25)).toBe(28);
+    expect(calcNet(10, 3, 0.25)).toBe(9.25);
+  });
+});

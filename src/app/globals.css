@@ -1,26 +1,27 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f7fb; --card: #ffffff; --fg: #0f172a; --muted: #64748b; --line: #e2e8f0;
+  --brand: #4f46e5; --brand-fg: #ffffff; --ok: #059669; --bad: #dc2626; --warn: #d97706; --soft: #eef2ff;
 }
-
+.dark {
+  --bg: #0b1020; --card: #121a2e; --fg: #e5e7eb; --muted: #94a3b8; --line: #1f2a44;
+  --brand: #818cf8; --brand-fg: #0b1020; --ok: #34d399; --bad: #f87171; --warn: #fbbf24; --soft: #1e2547;
+}
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg); --color-card: var(--card); --color-fg: var(--fg); --color-muted: var(--muted);
+  --color-line: var(--line); --color-brand: var(--brand); --color-brand-fg: var(--brand-fg);
+  --color-ok: var(--ok); --color-bad: var(--bad); --color-warn: var(--warn); --color-soft: var(--soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+body { background: var(--bg); color: var(--fg); -webkit-tap-highlight-color: transparent; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+@utility card { @apply rounded-2xl border border-line bg-card p-4; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand text-brand-fg hover:opacity-90; }
+@utility btn-ghost { @apply btn border border-line bg-card hover:bg-soft; }
+@utility input { @apply w-full rounded-xl border border-line bg-card px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+@utility label { @apply mb-1 block text-xs font-medium text-muted; }
+@utility chip { @apply inline-flex items-center rounded-full bg-soft px-2.5 py-0.5 text-xs font-medium text-brand; }
+@utility h1 { @apply text-xl font-bold tracking-tight; }
