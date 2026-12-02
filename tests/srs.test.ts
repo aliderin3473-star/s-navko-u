@@ -34,3 +34,12 @@ describe("cevap kontrolü", () => {
     expect(calcNet(10, 3, 0.25)).toBe(9.25);
   });
 });
+import { levelFrom, xpFrom } from "../src/lib/xp";
+describe("seviye/XP", () => {
+  it("XP hesaplanır ve seviye eşikleri artar", () => {
+    expect(xpFrom(10, 5, 10)).toBe(70);
+    expect(levelFrom(0)).toEqual({ level: 1, into: 0, need: 200 });
+    expect(levelFrom(200).level).toBe(2);
+    expect(levelFrom(200 + 230).level).toBe(3);
+  });
+});

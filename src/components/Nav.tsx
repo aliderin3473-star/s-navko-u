@@ -1,26 +1,29 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BookOpen, Home, RotateCcw, Target, User, Wrench } from "lucide-react";
 
 const items = [
-  { href: "/panel", label: "Ana Sayfa", icon: "🏠" },
-  { href: "/dersler", label: "Dersler", icon: "📚" },
-  { href: "/sorular", label: "Soru Çöz", icon: "✍️" },
-  { href: "/yanlislar", label: "Yanlışlar", icon: "🔁" },
-  { href: "/profil", label: "Profil", icon: "👤" },
+  { href: "/panel", label: "Ana Sayfa", Icon: Home },
+  { href: "/dersler", label: "Dersler", Icon: BookOpen },
+  { href: "/sorular", label: "Soru Çöz", Icon: Target },
+  { href: "/yanlislar", label: "Yanlışlar", Icon: RotateCcw },
+  { href: "/profil", label: "Profil", Icon: User },
 ];
+const isActive = (path: string, href: string) => path.startsWith(href) || (href === "/sorular" && path.startsWith("/coz"));
 
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      <ul className="grid grid-cols-5">
-        {items.map((i) => {
-          const active = path.startsWith(i.href);
+    <nav className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 rounded-[28px] bg-[#0f1238]/95 p-1.5 shadow-2xl shadow-indigo-900/30 backdrop-blur md:hidden">
+      <ul className="grid grid-cols-5 gap-1">
+        {items.map(({ href, label, Icon }) => {
+          const a = isActive(path, href);
           return (
-            <li key={i.href}>
-              <Link href={i.href} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? "text-brand font-semibold" : "text-muted"}`}>
-                <span className="text-lg leading-none">{i.icon}</span>{i.label}
+            <li key={href}>
+              <Link href={href} aria-current={a ? "page" : undefined}
+                className={`flex flex-col items-center gap-0.5 rounded-[22px] py-2 text-[11px] transition ${a ? "bg-gradient-to-b from-blue-500 to-indigo-600 font-semibold text-white" : "text-slate-300"}`}>
+                <Icon size={20} strokeWidth={a ? 2.4 : 2} />{label}
               </Link>
             </li>
           );
@@ -33,12 +36,12 @@ export function BottomNav() {
 export function SideNav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 border-r border-line bg-card p-4 md:flex">
-      <div className="mb-4 text-lg font-bold">Sınav<span className="text-brand">Koç</span></div>
-      {[...items, ...(isAdmin ? [{ href: "/admin", label: "Yönetim", icon: "🛠️" }] : [])].map((i) => (
-        <Link key={i.href} href={i.href}
-          className={`rounded-xl px-3 py-2 text-sm ${path.startsWith(i.href) ? "bg-soft font-semibold text-brand" : "text-muted hover:bg-soft"}`}>
-          <span className="mr-2">{i.icon}</span>{i.label}
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 bg-[#0f1238] p-4 text-slate-300 md:flex">
+      <div className="mb-6 flex items-center gap-2 px-2 text-lg font-bold text-white"><span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600">🎓</span>Sınav<span className="text-blue-300">Koç</span></div>
+      {[...items, ...(isAdmin ? [{ href: "/admin", label: "Yönetim", Icon: Wrench }] : [])].map(({ href, label, Icon }) => (
+        <Link key={href} href={href}
+          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isActive(path, href) ? "bg-gradient-to-r from-blue-500 to-indigo-600 font-semibold text-white" : "hover:bg-white/5"}`}>
+          <Icon size={18} />{label}
         </Link>
       ))}
     </aside>

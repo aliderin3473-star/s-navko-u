@@ -6,7 +6,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-dvh">
       <SideNav isAdmin={user.role === "ADMIN"} />
-      <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5 md:pb-10">{children}</main>
+      <main className="mx-auto w-full max-w-3xl px-4 pb-32 pt-5 md:pb-10">{children}</main>
       <BottomNav />
     </div>
   );

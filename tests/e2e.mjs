@@ -16,8 +16,8 @@ await p.selectOption("#examId", { label: "HMGS" });
 await p.fill("#examDate", "2027-06-15");
 await p.locator("label:has-text('Anayasa Hukuku') >> nth=1").click();
 await p.click("button:has-text('Hesap oluştur')"); await p.waitForURL("**/panel");
-ok(await vis(p.getByText("HMGS hazırlığın")), "kayıt → panel (HMGS profili)");
-ok(await vis(p.getByText("Zayıf dersin: Anayasa Hukuku")), "zayıf ders önerisi görünür");
+ok(await vis(p.getByText("HMGS sınavına")), "kayıt → panel (HMGS profili)");
+ok(await vis(p.getByText("Zayıf dersin Anayasa Hukuku")), "zayıf ders önerisi görünür");
 await p.screenshot({ path: SHOTS + "/panel.png", fullPage: true });
 
 // Soru çöz: bilerek yanlış cevap ver
@@ -45,7 +45,7 @@ ok(await p.locator("select[aria-label='Konu durumu']").first().inputValue() === 
 
 // İkinci sınav profili
 await p.goto(BASE + "/profil"); await p.selectOption("#examId", { label: "KPSS" }); await p.click("button:has-text('Kaydet')");
-await p.waitForURL("**/panel"); ok(await vis(p.getByText("KPSS hazırlığın")), "ikinci sınav profili oluşturulup aktif oldu");
+await p.waitForURL("**/panel"); ok(await vis(p.getByText("KPSS sınavına")), "ikinci sınav profili oluşturulup aktif oldu");
 
 // Veri izolasyonu: başka kullanıcı ilk kullanıcının yanlışlarını görmez
 const ctx2 = await b.newContext(); const p2 = await ctx2.newPage();
