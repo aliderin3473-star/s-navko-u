@@ -34,14 +34,19 @@ export async function pickQuestions(userId: string, examId: string, f: Filters):
   // Rastgele seçim: önce yalnızca id'leri çek (hafif), karıştır, sonra seçilenlerin detayını al.
   const ids = (await db.question.findMany({ where, select: { id: true }, take: 2000 })).map((q) => q.id);
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-  const chosen = ids.slice(0, count);
-  const rows = await db.question.findMany({
-    where: { id: { in: chosen } },
-    select: { id: true, type: true, difficulty: true, stem: true, imageUrl: true, source: true, origin: true,
-      topic: { select: { name: true, subject: { select: { name: true } } } },
-      options: { select: { id: true, label: true, text: true }, orderBy: { label: "asc" } } },
-  });
-  const order = new Map(chosen.map((id, i) => [id, i]));
+  return loadClientQuestions(ids.slice(0, count));
+}
+
+const clientSelect = {
+  id: true, type: true, difficulty: true, stem: true, imageUrl: true, source: true, origin: true,
+  topic: { select: { name: true, subject: { select: { name: true } } } },
+  options: { select: { id: true, label: true, text: true }, orderBy: { label: "asc" } },
+} satisfies Prisma.QuestionSelect;
+
+// Verilen sırayı koruyarak soruları cevapsız (istemciye güvenli) biçimde yükler.
+export async function loadClientQuestions(ids: string[]): Promise<ClientQuestion[]> {
+  const rows = await db.question.findMany({ where: { id: { in: ids } }, select: clientSelect });
+  const order = new Map(ids.map((id, i) => [id, i]));
   return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!).map((q) => ({
     id: q.id, type: q.type, difficulty: q.difficulty, stem: q.stem, imageUrl: q.imageUrl, source: q.source, origin: q.origin,
     topic: q.topic.name, subject: q.topic.subject.name, options: q.options,

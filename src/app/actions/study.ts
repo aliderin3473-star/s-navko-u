@@ -4,33 +4,18 @@ import { z } from "zod";
 import { TopicStatus, WrongReason } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { isAnswerCorrect, review } from "@/lib/srs";
+import { recordAnswer } from "@/lib/answers";
 import { awardAchievements } from "@/lib/gamification";
 
 export async function answerQuestion(questionId: string, selected: string[], timeSpentSec: number) {
   const user = await requireUser();
   const q = await db.question.findUniqueOrThrow({
     where: { id: questionId },
-    select: { explanation: true, options: { select: { id: true, isCorrect: true } } },
+    select: { id: true, explanation: true, options: { select: { id: true, isCorrect: true } } },
   });
-  const correctIds = q.options.filter((o) => o.isCorrect).map((o) => o.id);
-  const sel = z.array(z.string()).max(10).parse(selected).filter((id) => q.options.some((o) => o.id === id));
-  const isCorrect = isAnswerCorrect(sel, correctIds);
-  await db.questionAttempt.create({
-    data: { userId: user.id, questionId, selected: sel, isCorrect, timeSpentSec: Math.min(Math.max(0, Math.round(timeSpentSec)), 3600) },
-  });
-  const existing = await db.wrongAnswer.findUnique({ where: { userId_questionId: { userId: user.id, questionId } } });
-  if (existing) {
-    const r = review(existing, isCorrect);
-    await db.wrongAnswer.update({
-      where: { id: existing.id },
-      data: { ...r, reviewCount: { increment: 1 }, lastReviewAt: new Date(), ...(isCorrect ? {} : { givenAnswer: sel }) },
-    });
-  } else if (!isCorrect) {
-    await db.wrongAnswer.create({ data: { userId: user.id, questionId, givenAnswer: sel } });
-  }
+  const r = await recordAnswer(user.id, q, z.array(z.string()).max(10).parse(selected), timeSpentSec);
   await awardAchievements(user.id);
-  return { isCorrect, correctIds, explanation: q.explanation };
+  return { ...r, explanation: q.explanation };
 }
 
 export async function setWrongReason(questionId: string, reason: WrongReason) {

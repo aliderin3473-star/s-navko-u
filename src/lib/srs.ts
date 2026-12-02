@@ -27,3 +27,14 @@ export function isAnswerCorrect(selected: string[], correctIds: string[]) {
 export function calcNet(correct: number, wrong: number, penalty: number) {
   return Math.round((correct - wrong * penalty) * 100) / 100;
 }
+
+export type SubjectScore = { subjectId: string; name: string; correct: number; wrong: number; blank: number; net: number };
+export function scoreBySubject(items: { subjectId: string; name: string; state: "C" | "W" | "B" }[], penalty: number): SubjectScore[] {
+  const m = new Map<string, SubjectScore>();
+  for (const it of items) {
+    const s = m.get(it.subjectId) ?? { subjectId: it.subjectId, name: it.name, correct: 0, wrong: 0, blank: 0, net: 0 };
+    if (it.state === "C") s.correct++; else if (it.state === "W") s.wrong++; else s.blank++;
+    m.set(it.subjectId, s);
+  }
+  return [...m.values()].map((s) => ({ ...s, net: calcNet(s.correct, s.wrong, penalty) }));
+}

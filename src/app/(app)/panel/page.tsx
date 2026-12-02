@@ -69,11 +69,11 @@ export default async function Panel() {
     { href: "/dersler", label: "Tüm Dersler", Icon: BookOpen, c: "from-blue-500 to-blue-600" },
     { href: "/sorular", label: "Soru Bankası", Icon: Target, c: "from-violet-500 to-purple-600" },
     { href: "/yanlislar", label: "Yanlış Defteri", Icon: XCircle, c: "from-rose-500 to-red-500" },
-    { href: "/coz?mode=favorite&count=50", label: "Favorilerim", Icon: BookMarked, c: "from-amber-400 to-orange-500" },
-    { href: null, label: "Denemeler", Icon: ClipboardList, c: "from-sky-500 to-blue-600" },
-    { href: null, label: "Çalışma Programı", Icon: CalendarCheck, c: "from-emerald-500 to-green-600" },
-    { href: null, label: "İstatistikler", Icon: BarChart3, c: "from-teal-500 to-emerald-600" },
-    { href: null, label: "Flashcard", Icon: Layers, c: "from-indigo-500 to-blue-600" },
+    { href: "/notlar", label: "Not Defteri", Icon: BookMarked, c: "from-amber-400 to-orange-500" },
+    { href: "/denemeler", label: "Denemeler", Icon: ClipboardList, c: "from-sky-500 to-blue-600" },
+    { href: "/program", label: "Çalışma Programı", Icon: CalendarCheck, c: "from-emerald-500 to-green-600" },
+    { href: "/istatistik", label: "İstatistikler", Icon: BarChart3, c: "from-teal-500 to-emerald-600" },
+    { href: "/kartlar", label: "Flashcard", Icon: Layers, c: "from-indigo-500 to-blue-600" },
     { href: null, label: "Kütüphane", Icon: Library, c: "from-fuchsia-500 to-purple-600" },
     { href: null, label: "Pomodoro", Icon: Timer, c: "from-orange-500 to-amber-500" },
   ];
@@ -219,14 +219,15 @@ export default async function Panel() {
       </section>
 
       {/* SON DENEME */}
-      <div className="card flex items-center gap-3">
+      <Link href="/denemeler" className="card flex items-center gap-3">
         <span className="text-3xl">🏁</span>
         <div className="flex-1">
           <p className="font-bold">Son Deneme Sonucum</p>
           {lastMock ? <><p className="text-xs text-muted">{lastMock.mockExam.title}</p><p className="text-xl font-extrabold text-brand">Net: {lastMock.net.toLocaleString("tr-TR")}</p></>
-            : <p className="text-sm text-muted">Henüz deneme çözmedin. Deneme modülü yakında.</p>}
+            : <p className="text-sm text-muted">Henüz deneme çözmedin. Hemen bir tane başlat →</p>}
         </div>
-      </div>
+        <ChevronRight className="text-muted" size={18} />
+      </Link>
     </div>
   );
 }

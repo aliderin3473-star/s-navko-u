@@ -43,3 +43,16 @@ describe("seviye/XP", () => {
     expect(levelFrom(200 + 230).level).toBe(3);
   });
 });
+import { scoreBySubject } from "../src/lib/srs";
+describe("deneme puanlama", () => {
+  it("ders bazında doğru/yanlış/boş ve net hesaplanır", () => {
+    const r = scoreBySubject([
+      { subjectId: "m", name: "Mat", state: "C" }, { subjectId: "m", name: "Mat", state: "C" }, { subjectId: "m", name: "Mat", state: "W" },
+      { subjectId: "t", name: "Tür", state: "B" }, { subjectId: "t", name: "Tür", state: "W" },
+    ], 0.25);
+    expect(r).toEqual([
+      { subjectId: "m", name: "Mat", correct: 2, wrong: 1, blank: 0, net: 1.75 },
+      { subjectId: "t", name: "Tür", correct: 0, wrong: 1, blank: 1, net: -0.25 },
+    ]);
+  });
+});

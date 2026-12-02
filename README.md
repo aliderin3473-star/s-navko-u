@@ -18,6 +18,6 @@ npm run dev
 ## Durum
 - [x] Aşama 1: şema (tüm temel tablolar), kayıt/giriş, roller, çoklu sınav profili, responsive + PWA kabuğu, tema
 - [x] Aşama 2: ders/konu ve konu durumu, soru bankası + filtreler, çözüm motoru, yanlış defteri + SM-2 aralıklı tekrar
-- [ ] Aşama 3: çalışma programı, deneme sınavı, istatistik grafikleri, not defteri, flashcard
+- [x] Aşama 3: çalışma programı (günlük/haftalık/aylık, aktarım), deneme sınavı + rapor, istatistikler, not defteri, flashcard (aralıklı tekrar)
 - [ ] Aşama 4: AI öğretmen (sunucu tarafı servis katmanı, kota ve maliyet kaydı)
 - [ ] Aşama 5–6: kütüphane, pomodoro, bildirimler, abonelik, admin içerik yönetimi / CSV aktarımı
