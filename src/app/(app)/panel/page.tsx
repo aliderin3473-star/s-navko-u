@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { examSubjectIds } from "@/lib/questions";
 import { startOfDay, streakDays, subjectSuccess, topicSuccess } from "@/lib/stats";
 import { levelFrom, xpFrom } from "@/lib/xp";
-import { generateDailyNotifications } from "@/lib/notify";
+import { generateDailyNotificationsThrottled } from "@/lib/notify";
 import { Bell } from "lucide-react";
 import { pct } from "@/components/ui";
 
@@ -21,7 +21,7 @@ export default async function Panel() {
   const today = startOfDay();
   const week = new Date(today.getTime() - 6 * 86400000);
   const subjectIds = await examSubjectIds(profile.examId);
-  await generateDailyNotifications(user.id).catch(() => {});
+  await generateDailyNotificationsThrottled(user.id).catch(() => {});
   const [todayAtt, weekAtt, todaySess, weekSess, subjects, totalTopics, done, dueCount, weakTopics, streak, lastAttempt, lastMock, allAtt, badgePts, daily, unread] = await Promise.all([
     db.questionAttempt.aggregate({ where: { userId: user.id, createdAt: { gte: today } }, _count: true, _sum: { timeSpentSec: true } }),
     db.questionAttempt.aggregate({ where: { userId: user.id, createdAt: { gte: week } }, _count: true, _sum: { timeSpentSec: true } }),

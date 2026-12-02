@@ -5,11 +5,11 @@ import { ExamFields } from "@/components/AuthForms";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getPlan } from "@/lib/billing";
 import { logout } from "@/app/actions/auth";
-import { activateProfile, saveProfile } from "@/app/actions/profile";
+import { activateProfile, saveProfile, sendFeedback } from "@/app/actions/profile";
 
-export default async function Profil({ searchParams }: { searchParams: Promise<{ yeni?: string }> }) {
+export default async function Profil({ searchParams }: { searchParams: Promise<{ yeni?: string; geribildirim?: string }> }) {
   const user = await requireUser();
-  const [{ yeni }, profiles, exams, plan, badges] = await Promise.all([
+  const [{ yeni, geribildirim }, profiles, exams, plan, badges] = await Promise.all([
     searchParams,
     db.studentProfile.findMany({ where: { userId: user.id }, include: { exam: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
     getExamCatalog(),
@@ -52,6 +52,13 @@ export default async function Profil({ searchParams }: { searchParams: Promise<{
           <div className="flex flex-wrap gap-2">{badges.map((b) => <span key={b.achievementId} className="chip" title={b.achievement.description}>🏅 {b.achievement.name}</span>)}</div>
         </section>
       )}
+
+      <details className="card" open={!!geribildirim}>
+        <summary className="cursor-pointer text-sm font-semibold">💬 Geri bildirim gönder</summary>
+        {geribildirim ? <p role="status" className="mt-2 text-sm text-ok">Teşekkürler, geri bildirimin bize ulaştı.</p> : (
+          <form action={sendFeedback} className="mt-3 space-y-2"><textarea name="message" required minLength={3} maxLength={3000} rows={3} placeholder="Önerin, sorun ya da istek…" className="input" aria-label="Geri bildirim" /><button className="btn-primary w-full">Gönder</button></form>
+        )}
+      </details>
 
       <form action={logout}><button className="btn-ghost w-full text-bad">Çıkış yap</button></form>
     </div>

@@ -32,6 +32,16 @@ export async function notify(userId: string, n: N) {
 
 const MILESTONES = [100, 60, 30, 14, 7, 3, 1];
 
+// Sayfa açılışında aynı kullanıcı için günde bir kez çalıştırmak üzere süreç içi kısıtlama (cron ayrıca tümünü üretir).
+const lastRun = new Map<string, string>();
+export async function generateDailyNotificationsThrottled(userId: string) {
+  const d = startOfDay().toISOString().slice(0, 10);
+  if (lastRun.get(userId) === d) return;
+  lastRun.set(userId, d);
+  if (lastRun.size > 50000) lastRun.clear();
+  await generateDailyNotifications(userId);
+}
+
 // Günlük bildirim üretimi (idempotent). Cron ile tüm kullanıcılar için veya sayfa açılışında tek kullanıcı için çalışır.
 export async function generateDailyNotifications(userId: string, opts: { evening?: boolean } = {}) {
   const today = startOfDay(), d = today.toISOString().slice(0, 10);

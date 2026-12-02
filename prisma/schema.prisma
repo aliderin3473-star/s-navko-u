@@ -63,6 +63,7 @@ model User {
   email        String   @unique
   passwordHash String
   role         Role     @default(STUDENT)
+  disabled     Boolean  @default(false) // yönetici tarafından askıya alındı
   createdAt    DateTime @default(now())
 
   profiles        StudentProfile[]
@@ -89,6 +90,7 @@ model User {
   notifSetting    NotificationSetting?
   pushSubs        PushSubscription[]
   payments        Payment[]
+  feedbacks       Feedback[]
 }
 
 model StudentProfile {
@@ -545,4 +547,18 @@ model AdminLog {
   meta      Json?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  message   String
+  page      String?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([resolved, createdAt])
 }

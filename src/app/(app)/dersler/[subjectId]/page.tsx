@@ -10,7 +10,7 @@ export default async function Ders({ params }: { params: Promise<{ subjectId: st
   const user = await requireUser();
   const subject = await db.subject.findUnique({
     where: { id: subjectId },
-    select: { name: true, topics: { orderBy: { order: "asc" }, select: { id: true, name: true,
+    select: { name: true, topics: { orderBy: { order: "asc" }, select: { id: true, name: true, content: true,
       subtopics: { select: { name: true } }, _count: { select: { questions: { where: { isActive: true } } } },
       progress: { where: { userId: user.id }, select: { status: true } } } } },
   });
@@ -42,6 +42,12 @@ export default async function Ders({ params }: { params: Promise<{ subjectId: st
                 <TopicStatusSelect topicId={t.id} value={t.progress[0]?.status ?? "NOT_STARTED"} />
                 {t._count.questions > 0 && <Link href={`/coz?topicId=${t.id}&count=10`} className="btn-ghost !px-3 !py-1.5 text-xs">Çöz</Link>}
               </div>
+              {t.content && (
+                <details className="w-full basis-full">
+                  <summary className="cursor-pointer text-xs font-semibold text-brand">📖 Konu anlatımı</summary>
+                  <div className="mt-2 space-y-2 text-sm leading-relaxed">{t.content.split(/\n{2,}/).map((para, k) => para.startsWith("## ") ? <h3 key={k} className="font-bold">{para.slice(3)}</h3> : <p key={k} className="whitespace-pre-line">{para}</p>)}</div>
+                </details>
+              )}
             </li>
           );
         })}

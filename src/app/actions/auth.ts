@@ -46,6 +46,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const user = await db.user.findUnique({ where: { email } });
   if (!user || !(await bcrypt.compare(String(fd.get("password") ?? ""), user.passwordHash)))
     return { error: "E-posta veya şifre hatalı" };
+  if (user.disabled) return { error: "Hesabınız askıya alınmış. Destek ile iletişime geçin." };
   await createSession(user.id);
   redirect(user.role === "ADMIN" ? "/admin" : "/panel");
 }

@@ -42,3 +42,10 @@ export async function activateProfile(profileId: string) {
   ]);
   revalidatePath("/", "layout");
 }
+
+export async function sendFeedback(fd: FormData) {
+  const user = await requireUser();
+  const message = z.string().trim().min(3).max(3000).parse(fd.get("message"));
+  await db.feedback.create({ data: { userId: user.id, message, page: String(fd.get("page") ?? "") || null } });
+  redirect("/profil?geribildirim=1");
+}

@@ -1,4 +1,4 @@
-import { createRequire } from "module"; const { chromium, devices } = createRequire(import.meta.url)("playwright");
+import { createRequire } from "module"; const req = createRequire(import.meta.url); const { chromium, devices } = req("playwright"); const ExcelJS = req("exceljs");
 const BASE = "http://localhost:3100", SHOTS = process.argv[2];
 const b = await chromium.launch();
 const ctx = await b.newContext({ ...devices["iPhone 13"] });
@@ -144,6 +144,72 @@ const ctx2 = await b.newContext(); const p2 = await ctx2.newPage();
 await p2.goto(BASE + "/giris"); await p2.fill("#email", "admin@sinav.local"); await p2.fill("#password", "admin12345");
 await p2.click("button:has-text('Giriş yap')"); await p2.waitForURL("**/admin"); ok(true, "admin girişi → /admin");
 await p.goto(BASE + "/admin"); ok(p.url().includes("/panel"), "öğrenci /admin'e erişemez");
+
+// ---- Aşama 6: yönetim paneli ----
+ok((await p.request.get(BASE + "/api/admin/template?format=csv")).status() === 401, "öğrenci şablon/admin API'sine erişemez");
+await p.goto(BASE + "/admin/sorular"); ok(p.url().includes("/panel"), "öğrenci admin alt sayfalarına erişemez");
+const csvT = await p2.request.get(BASE + "/api/admin/template?format=csv"); ok(csvT.status() === 200 && (await csvT.text()).includes("ders;konu;alt_konu"), "CSV şablonu indirilir");
+const xT = await p2.request.get(BASE + "/api/admin/template?format=xlsx"); ok(xT.status() === 200 && (await xT.body()).subarray(0, 2).toString() === "PK", "Excel şablonu indirilir");
+const H = "ders;konu;alt_konu;tur;zorluk;soru;A;B;C;D;E;dogru;aciklama;kaynak;koken;telif;gorsel_url";
+const uniq = Date.now();
+const csv = [H,
+  `Tarih;Kurtuluş Savaşı;Kongreler;TEK;KOLAY;Erzurum Kongresi hangi yıl toplandı? (${uniq});1918;1919;1920;1921;;B;Erzurum Kongresi 23 Temmuz 1919'da toplandı.;Özgün;OZGUN;;`,
+  `matematik;problemler;;ÇOKLU;ZOR;Hangileri asal sayıdır? (${uniq});2;4;5;9;;A,C;2 ve 5 asaldır.;Özgün;OZGUN;;`,
+  `Türkçe;Paragraf;;DY;ORTA;"Paragrafın ana düşüncesi; yazarın asıl vermek istediği iletidir (${uniq})";;;;;;A;Tanım gereği doğrudur.;Özgün;OZGUN;;`,
+  `Kimya;Atom;;TEK;ORTA;Olmayan ders sorusu (${uniq});a;b;;;;A;x;y;OZGUN;;`,
+  `Tarih;Kurtuluş Savaşı;;TEK;ORTA;TBMM hangi tarihte açılmıştır?;23 Nisan 1920;29 Ekim 1923;;;;A;x;y;OZGUN;;`].join("\n");
+await p2.goto(BASE + "/admin/aktar");
+await p2.setInputFiles("input[name=file]", { name: "sorular.csv", mimeType: "text/csv", buffer: Buffer.from("﻿" + csv) });
+await p2.click("button:has-text('Doğrula ve önizle')");
+ok(await vis(p2.getByText("3 aktarılacak")), "CSV önizleme: 3 geçerli soru");
+ok(await vis(p2.getByText("1 hatalı satır")) && await vis(p2.getByText(/Ders bulunamadı: "Kimya"/)), "hatalı satır satır numarasıyla gösterilir");
+await p2.click("summary:has-text('Uyarılar')"); ok(await vis(p2.getByText("Bu soru sistemde zaten var")), "mevcut soru tekrar aktarılmaz");
+await p2.click("button:has-text('3 soruyu aktar')"); ok(await vis(p2.getByText("3 soru başarıyla aktarıldı")), "CSV aktarımı tamamlanır");
+const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("S"); ws.addRow(H.split(";"));
+ws.addRow(["Türkçe", "Sözcükte Anlam", "", "TEK", "KOLAY", `"Göz" sözcüğü hangisinde mecazdır? (${uniq})`, "Gözü ağrıyor", "Dolabın gözü", "Göz kapağı", "", "", "B", "Dolabın gözü: yan anlam/mecaz kullanım.", "Özgün", "OZGUN", "", ""]);
+await p2.setInputFiles("input[name=file]", { name: "sorular.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(await wb.xlsx.writeBuffer()) });
+await p2.click("button:has-text('Doğrula ve önizle')"); ok(await vis(p2.getByText("1 aktarılacak")), "Excel (.xlsx) dosyası okunur");
+await p2.click("button:has-text('1 soruyu aktar')"); ok(await vis(p2.getByText("1 soru başarıyla aktarıldı")), "Excel aktarımı tamamlanır");
+
+await p2.goto(BASE + "/admin/sorular?q=" + uniq); ok(await p2.locator("tbody tr").count() === 4, "aktarılan sorular listede/aramada");
+await p2.goto(BASE + "/admin/sorular/yeni");
+await p2.selectOption("select[name=topicId]", { label: "Paragraf" }); await p2.fill("textarea[name=stem]", `Elle eklenen soru ${uniq}`);
+await p2.fill("input[name=opt_A]", "Bir"); await p2.fill("input[name=opt_B]", "İki"); await p2.check("input[name=correct][value=B]");
+await p2.fill("textarea[name=explanation]", "Açıklama"); await p2.fill("input[name=source]", "Özgün");
+await p2.click("button:has-text('Kaydet')"); await p2.waitForURL(/kaydedildi=1/); ok(await vis(p2.getByText(`Elle eklenen soru ${uniq}`)), "form ile soru eklenir");
+await p2.goto(BASE + "/admin/sorular/yeni"); await p2.selectOption("select[name=topicId]", { label: "Paragraf" }); await p2.fill("textarea[name=stem]", "Doğrusu işaretlenmemiş soru");
+await p2.fill("input[name=opt_A]", "x"); await p2.fill("input[name=opt_B]", "y"); await p2.fill("textarea[name=explanation]", "a"); await p2.fill("input[name=source]", "b");
+await p2.click("button:has-text('Kaydet')"); ok(await vis(p2.getByText("Doğru cevabı işaretleyin")), "geçersiz soru formu reddedilir");
+await p2.goto(BASE + "/admin/sorular?q=" + encodeURIComponent(`Elle eklenen soru ${uniq}`)); await p2.click("tbody button:has-text('Aktif')");
+await p2.waitForTimeout(600); ok(await vis(p2.locator("tbody button:has-text('Pasif')")), "soru pasifleştirilir");
+
+await p2.goto(BASE + "/admin/icerik"); await p2.click("a:has-text('KPSS')"); await p2.click("a:has-text('Tarih')"); await p2.click("a:has-text('Kurtuluş Savaşı')");
+await p2.fill("textarea[name=content]", "## Kongreler\n\nErzurum ve Sivas kongreleri milli birliği sağlamıştır."); await p2.click("button:has-text('Kaydet') >> nth=-1");
+await p2.waitForTimeout(800);
+await p.goto(BASE + "/dersler"); await p.click("a:has-text('Tarih')"); await p.click("summary:has-text('Konu anlatımı')");
+ok(await vis(p.getByText("milli birliği sağlamıştır")), "admin konu anlatımı öğrenciye görünür");
+ok(await vis(p.getByText("Kongreler").first()), "aktarımda oluşturulan alt konu görünür");
+
+await p.goto(BASE + "/profil"); await p.click("summary:has-text('Geri bildirim gönder')"); await p.fill("textarea[name=message]", `Harika uygulama ${uniq}`); await p.click("form:has(textarea[name=message]) button");
+ok(await vis(p.getByText("geri bildirimin bize ulaştı")), "öğrenci geri bildirim gönderir");
+await p2.goto(BASE + "/admin/geri-bildirim"); ok(await vis(p2.getByText(`Harika uygulama ${uniq}`)), "admin geri bildirimi görür");
+await p2.locator(`.card:has-text('Harika uygulama ${uniq}') button:has-text('Çözüldü')`).click(); await p2.waitForTimeout(600);
+ok(!(await p2.getByText(`Harika uygulama ${uniq}`).count()), "geri bildirim çözüldü olarak kapatılır");
+
+await p2.goto(BASE + "/admin/bildirim"); await p2.fill("input[name=title]", `Duyuru ${uniq}`); await p2.fill("textarea[name=body]", "Yeni denemeler eklendi"); await p2.click("button:has-text('Gönder')");
+ok(await vis(p2.getByText(/öğrenciye gönderildi/)), "toplu bildirim gönderilir");
+await p.goto(BASE + "/bildirimler"); ok(await vis(p.getByText(`Duyuru ${uniq}`)), "öğrenci toplu bildirimi alır");
+
+const ctx4 = await b.newContext(); const p4 = await ctx4.newPage(); const e4 = `ban${uniq}@ex.com`;
+await p4.goto(BASE + "/kayit"); await p4.fill("#name", "Askı Test"); await p4.fill("#email", e4); await p4.fill("#password", "guvenli123"); await p4.click("button:has-text('Hesap oluştur')"); await p4.waitForURL("**/panel");
+await p2.goto(BASE + "/admin/kullanicilar?q=" + e4); await p2.click("button:has-text('Askıya al')"); await p2.waitForTimeout(600);
+await p4.goto(BASE + "/panel"); ok(p4.url().includes("/giris"), "askıya alınan kullanıcının oturumu düşer");
+await p4.fill("#email", e4); await p4.fill("#password", "guvenli123"); await p4.click("button:has-text('Giriş yap')"); ok(await vis(p4.getByText("askıya alınmış")), "askıdaki kullanıcı giriş yapamaz");
+await ctx4.close();
+await p2.goto(BASE + "/admin/loglar"); ok(await vis(p2.getByText("question.import.done").first()) && await vis(p2.getByText("user.disable").first()), "yönetici işlemleri loglanır");
+await p2.setViewportSize({ width: 1280, height: 900 }); await p2.goto(BASE + "/admin/sorular"); await p2.screenshot({ path: SHOTS + "/admin-sorular.png" });
+await p2.goto(BASE + "/admin"); await p2.screenshot({ path: SHOTS + "/admin-pano.png" });
+
 await p.evaluate(() => document.documentElement.classList.add("dark")); await p.screenshot({ path: SHOTS + "/panel-dark.png", fullPage: true });
 ok(errs.length === 0, "tarayıcı hatası yok " + errs.join("; "));
 await b.close();

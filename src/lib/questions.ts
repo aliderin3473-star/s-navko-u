@@ -31,8 +31,12 @@ export async function pickQuestions(userId: string, examId: string, f: Filters):
     case "favorite": where.bookmarks = { some: { userId, kind: "FAVORITE" } }; break;
     case "later": where.bookmarks = { some: { userId, kind: "LATER" } }; break;
   }
-  // Rastgele seçim: önce yalnızca id'leri çek (hafif), karıştır, sonra seçilenlerin detayını al.
-  const ids = (await db.question.findMany({ where, select: { id: true }, take: 2000 })).map((q) => q.id);
+  // Rastgele seçim: yalnızca id'ler çekilir (hafif). Havuz büyükse rastgele bir başlangıç noktasından
+  // 2000'lik pencere alınır; böylece tüm havuz zamanla eşit kapsanır ve tüm tablo belleğe alınmaz.
+  const WINDOW = 2000;
+  const total = await db.question.count({ where });
+  const skip = total > WINDOW ? Math.floor(Math.random() * (total - WINDOW + 1)) : 0;
+  const ids = (await db.question.findMany({ where, select: { id: true }, orderBy: { id: "asc" }, skip, take: WINDOW })).map((q) => q.id);
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   return loadClientQuestions(ids.slice(0, count));
 }

@@ -6,7 +6,13 @@ import { cache } from "react";
 import { db } from "./db";
 
 const COOKIE = "sid";
-const key = () => new TextEncoder().encode(process.env.AUTH_SECRET!);
+const key = () => {
+  const s = process.env.AUTH_SECRET ?? "";
+  // Üretimde zayıf/varsayılan anahtarla çalışmayı reddet (oturum sahteciliğine karşı)
+  if (process.env.NODE_ENV === "production" && (s.length < 32 || /change-me|dev-only/.test(s)) && process.env.ALLOW_DEV_SECRET !== "true")
+    throw new Error("AUTH_SECRET üretim için güçlü bir değer olmalı (en az 32 karakter, rastgele)");
+  return new TextEncoder().encode(s);
+};
 
 export async function createSession(userId: string) {
   const token = await new SignJWT({ sub: userId })
@@ -31,8 +37,8 @@ export const getUser = cache(async () => {
     const { payload } = await jwtVerify(token, key());
     return await db.user.findUnique({
       where: { id: payload.sub as string },
-      select: { id: true, name: true, email: true, role: true },
-    });
+      select: { id: true, name: true, email: true, role: true, disabled: true },
+    }).then((u) => (u && !u.disabled ? u : null));
   } catch {
     return null;
   }
