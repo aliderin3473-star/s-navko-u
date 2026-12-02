@@ -4,6 +4,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { createSession, destroySession } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 
 export type FormState = { error?: string } | undefined;
 
@@ -41,6 +42,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (!rateLimit(`login:${email}`, 10, 15 * 60_000)) return { error: "Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyin." };
   const user = await db.user.findUnique({ where: { email } });
   if (!user || !(await bcrypt.compare(String(fd.get("password") ?? ""), user.passwordHash)))
     return { error: "E-posta veya şifre hatalı" };

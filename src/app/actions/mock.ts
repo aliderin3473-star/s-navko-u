@@ -7,10 +7,12 @@ import { examSubjectIds } from "@/lib/questions";
 import { recordAnswer } from "@/lib/answers";
 import { calcNet, isAnswerCorrect, scoreBySubject } from "@/lib/srs";
 import { awardAchievements } from "@/lib/gamification";
+import { mockQuota } from "@/lib/billing";
 
 // Sınavın derslerinden dengeli dağılımla kişisel deneme oluşturur.
 export async function createMock(fd: FormData) {
   const { user, profile } = await requireProfile();
+  if (!(await mockQuota(user.id)).ok) redirect("/denemeler?hata=kota");
   const count = z.coerce.number().int().min(5).max(120).parse(fd.get("count") ?? 20);
   const ids = await examSubjectIds(profile.examId);
   const pools = await Promise.all(ids.map(async (sid) => {

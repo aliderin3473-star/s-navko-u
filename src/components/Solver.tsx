@@ -20,6 +20,7 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
   const [marks, setMarks] = useState(() => new Set(bookmarks.map((b) => `${b.questionId}:${b.kind}`)));
   const [reason, setReason] = useState<Record<string, WrongReason>>({});
   const [finished, setFinished] = useState(false);
+  const [quota, setQuota] = useState<number | null>(null);
   const [left, setLeft] = useState(timerMin * 60);
   const [pending, start] = useTransition();
   const startedAt = useRef(Date.now());
@@ -42,6 +43,7 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
     const spent = (Date.now() - startedAt.current) / 1000;
     start(async () => {
       const r = await answerQuestion(q.id, selected, spent);
+      if ("quotaExceeded" in r) { setQuota(r.limit ?? 0); return; }
       setResults((m) => ({ ...m, [q.id]: r }));
     });
   }
@@ -61,6 +63,14 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
     if (msg && msg.trim().length >= 3) start(async () => { await reportQuestion(q.id, msg); alert("Teşekkürler, bildiriminiz alındı."); });
   }
 
+  if (quota !== null)
+    return (
+      <div className="card space-y-3 text-center">
+        <p className="text-4xl">⏳</p><h1 className="h1">Günlük ücretsiz kotan doldu</h1>
+        <p className="text-sm text-muted">Ücretsiz planda günde {quota} soru çözebilirsin. Yarın kaldığın yerden devam edebilir ya da Premium ile sınırsız çözebilirsin.</p>
+        <div className="flex gap-2"><Link href="/panel" className="btn-ghost flex-1">Ana sayfa</Link><Link href="/abonelik" className="btn-primary flex-1">Premium</Link></div>
+      </div>
+    );
   if (finished) {
     const vals = Object.values(results);
     const correct = vals.filter((r) => r.isCorrect).length;

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarCheck, Home, RotateCcw, Target, User, Wrench, ClipboardList, BarChart3, Layers, NotebookPen } from "lucide-react";
+import { BookOpen, CalendarCheck, Home, RotateCcw, Target, User, Wrench, ClipboardList, BarChart3, Layers, NotebookPen, Library, Timer, Trophy, Bell, Crown } from "lucide-react";
 
 const items = [
   { href: "/panel", label: "Ana Sayfa", Icon: Home },
@@ -16,6 +16,11 @@ const extra = [
   { href: "/istatistik", label: "İstatistikler", Icon: BarChart3 },
   { href: "/kartlar", label: "Flashcard", Icon: Layers },
   { href: "/notlar", label: "Not Defteri", Icon: NotebookPen },
+  { href: "/kutuphane", label: "Kütüphane", Icon: Library },
+  { href: "/odak", label: "Pomodoro", Icon: Timer },
+  { href: "/rozetler", label: "Başarılarım", Icon: Trophy },
+  { href: "/bildirimler", label: "Bildirimler", Icon: Bell },
+  { href: "/abonelik", label: "Abonelik", Icon: Crown },
 ];
 const isActive = (path: string, href: string) => path.startsWith(href) || (href === "/sorular" && path.startsWith("/coz"));
 

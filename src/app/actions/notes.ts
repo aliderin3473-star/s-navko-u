@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { review } from "@/lib/srs";
+import { storeUpload } from "@/app/actions/library";
 
 const topicOrNull = (v: FormDataEntryValue | null) => (v ? String(v) : null);
 
@@ -13,8 +14,13 @@ export async function saveNote(fd: FormData) {
   const d = z.object({ title: z.string().trim().min(1).max(200), body: z.string().max(50000) }).parse({ title: fd.get("title"), body: fd.get("body") ?? "" });
   const data = { ...d, topicId: topicOrNull(fd.get("topicId")), important: fd.get("important") === "on" };
   const id = fd.get("id") ? String(fd.get("id")) : null;
-  if (id) await db.note.updateMany({ where: { id, userId: user.id }, data });
-  else await db.note.create({ data: { ...data, userId: user.id } });
+  const files = (fd.getAll("images") as File[]).filter((f) => f && f.size > 0).slice(0, 5);
+  const newImages: string[] = [];
+  for (const f of files) newImages.push((await storeUpload(user.id, f, ["IMAGE"])).id);
+  if (id) {
+    const n = await db.note.findFirst({ where: { id, userId: user.id }, select: { images: true } });
+    if (n) await db.note.update({ where: { id }, data: { ...data, images: [...n.images, ...newImages].slice(-10) } });
+  } else await db.note.create({ data: { ...data, images: newImages, userId: user.id } });
   revalidatePath("/notlar");
   redirect("/notlar");
 }

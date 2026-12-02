@@ -31,6 +31,8 @@ export default async function Notlar({ searchParams }: { searchParams: Promise<R
           <input name="title" required maxLength={200} defaultValue={editing?.title} placeholder="Başlık" className="input" aria-label="Başlık" />
           <TopicSelect subjects={subjects} defaultValue={editing?.topicId} />
           <textarea name="body" rows={6} defaultValue={editing?.body} placeholder="Notun… (önemli yerleri **iki yıldız** arasına alabilirsin)" className="input" aria-label="Not içeriği" />
+          <label className="label" htmlFor="images">Görsel ekle (PNG/JPG/WEBP, en fazla 5)</label>
+          <input id="images" name="images" type="file" accept="image/png,image/jpeg,image/webp" multiple className="input" />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="important" defaultChecked={editing?.important} /> Önemli olarak işaretle</label>
           <div className="flex gap-2"><button className="btn-primary flex-1">Kaydet</button>{editing && <Link href="/notlar" className="btn-ghost">Vazgeç</Link>}</div>
         </form>
@@ -57,6 +59,12 @@ export default async function Notlar({ searchParams }: { searchParams: Promise<R
             <p className="line-clamp-4 whitespace-pre-line text-sm text-muted">
               {n.body.split(/(\*\*[^*]+\*\*)/).map((part, k) => part.startsWith("**") ? <mark key={k} className="rounded bg-warn/25 px-0.5 text-fg">{part.slice(2, -2)}</mark> : part)}
             </p>
+            {n.images.length > 0 && (
+              <div className="flex gap-1.5 overflow-x-auto">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {n.images.map((f) => <a key={f} href={`/api/files/${f}`} target="_blank"><img src={`/api/files/${f}`} alt="Not görseli" loading="lazy" className="size-16 rounded-lg object-cover" /></a>)}
+              </div>
+            )}
           </li>
         ))}
       </ul>

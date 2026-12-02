@@ -3,22 +3,23 @@ import { db } from "@/lib/db";
 import { getExamCatalog } from "@/lib/exams";
 import { ExamFields } from "@/components/AuthForms";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { getPlan } from "@/lib/billing";
 import { logout } from "@/app/actions/auth";
 import { activateProfile, saveProfile } from "@/app/actions/profile";
 
 export default async function Profil({ searchParams }: { searchParams: Promise<{ yeni?: string }> }) {
   const user = await requireUser();
-  const [{ yeni }, profiles, exams, sub, badges] = await Promise.all([
+  const [{ yeni }, profiles, exams, plan, badges] = await Promise.all([
     searchParams,
     db.studentProfile.findMany({ where: { userId: user.id }, include: { exam: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
     getExamCatalog(),
-    db.subscription.findFirst({ where: { userId: user.id }, orderBy: { startsAt: "desc" } }),
+    getPlan(user.id),
     db.userAchievement.findMany({ where: { userId: user.id }, include: { achievement: true } }),
   ]);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div><h1 className="h1">{user.name}</h1><p className="text-sm text-muted">{user.email} · {sub?.plan === "PREMIUM" ? "Premium" : "Ücretsiz plan"}</p></div>
+        <div><h1 className="h1">{user.name}</h1><p className="text-sm text-muted">{user.email} · <a href="/abonelik" className="font-semibold text-brand">{plan.plan === "PREMIUM" ? "Premium" : "Ücretsiz plan"}</a></p></div>
         <ThemeToggle />
       </div>
 

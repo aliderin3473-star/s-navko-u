@@ -84,6 +84,11 @@ model User {
   adminLogs       AdminLog[]
   questionReports QuestionReport[]
   ownedMocks      MockExam[] @relation("OwnedMocks")
+  resources       Resource[]
+  resourceFavs    ResourceFavorite[]
+  notifSetting    NotificationSetting?
+  pushSubs        PushSubscription[]
+  payments        Payment[]
 }
 
 model StudentProfile {
@@ -358,6 +363,7 @@ model Note {
   topicId   String?
   title     String
   body      String
+  images    String[] // UploadedFile id'leri
   important Boolean  @default(false)
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -405,6 +411,9 @@ model UserAchievement {
 model Notification {
   id        String   @id @default(cuid())
   userId    String
+  kind      String   @default("SYSTEM") // DAILY | REVIEW | TASKS | EXAM | WEEKLY | GOAL | BADGE | SYSTEM
+  dedupeKey String?  @unique // aynı bildirimin tekrar üretilmesini engeller
+  href      String?
   title     String
   body      String
   readAt    DateTime?
@@ -454,12 +463,65 @@ model AiUsageLog {
 
 model Resource {
   id        String   @id @default(cuid())
+  userId    String? // null = platform kaynağı (admin), dolu = öğrencinin kişisel kaynağı
   topicId   String?
   title     String
-  kind      String // PDF | VIDEO | AUDIO | DOC
-  url       String
+  kind      String // PDF | VIDEO | AUDIO | DOC | LINK
+  url       String? // harici bağlantı (video/ses)
+  fileId    String? @unique
   createdAt DateTime @default(now())
-  topic     Topic?   @relation(fields: [topicId], references: [id])
+  topic     Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  file      UploadedFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  favorites ResourceFavorite[]
+
+  @@index([userId, kind])
+}
+
+model ResourceFavorite {
+  userId     String
+  resourceId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, resourceId])
+}
+
+model NotificationSetting {
+  userId        String  @id
+  dailyReminder Boolean @default(true)
+  reviewDue     Boolean @default(true)
+  pendingTasks  Boolean @default(true)
+  examCountdown Boolean @default(true)
+  weeklyReport  Boolean @default(true)
+  goalReached   Boolean @default(true)
+  push          Boolean @default(false)
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  userId         String
+  subscriptionId String?
+  provider       String
+  providerRef    String?
+  amount         Int // kuruş
+  currency       String   @default("TRY")
+  status         String // PENDING | PAID | FAILED | REFUNDED
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model UploadedFile {
@@ -471,6 +533,9 @@ model UploadedFile {
   path      String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource  Resource?
+
+  @@index([userId])
 }
 
 model AdminLog {

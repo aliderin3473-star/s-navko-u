@@ -58,7 +58,9 @@ async function main() {
   }
   const pw = process.env.SEED_ADMIN_PASSWORD ?? "admin12345";
   await db.user.upsert({ where: { email: "admin@sinav.local" }, update: {}, create: { name: "Yönetici", email: "admin@sinav.local", role: "ADMIN", passwordHash: await bcrypt.hash(pw, 10) } });
-  const ach = [["FIRST_Q", "İlk Adım", "İlk sorunu çözdün", 10], ["Q100", "Yüzlük", "100 soru çözdün", 50], ["STREAK7", "İstikrar", "7 gün üst üste çalıştın", 70], ["MASTER10", "Hata Avcısı", "10 yanlışını öğrendin", 50]] as const;
+  const ach = [["FIRST_Q", "İlk Adım", "İlk sorunu çözdün", 10], ["Q100", "Yüzlük", "100 soru çözdün", 50], ["STREAK7", "İstikrar", "7 gün üst üste çalıştın", 70], ["MASTER10", "Hata Avcısı", "10 yanlışını öğrendin", 50], ["MOCK1", "İlk Deneme", "İlk deneme sınavını tamamladın", 30],
+    ["POMO10", "Odak Ustası", "10 pomodoro tamamladın", 40], ["GOAL1", "Hedef Tamam", "Günlük soru hedefini ilk kez tamamladın", 20],
+    ["STREAK30", "Kararlı", "30 gün üst üste çalıştın", 150], ["Q1000", "Binlik", "1000 soru çözdün", 200]] as const;
   for (const [code, name, description, points] of ach) await db.achievement.upsert({ where: { code }, update: {}, create: { code, name, description, points } });
   console.log("seed ok");
 }

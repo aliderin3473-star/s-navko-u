@@ -8,6 +8,8 @@ import { db } from "@/lib/db";
 import { examSubjectIds } from "@/lib/questions";
 import { startOfDay, streakDays, subjectSuccess, topicSuccess } from "@/lib/stats";
 import { levelFrom, xpFrom } from "@/lib/xp";
+import { generateDailyNotifications } from "@/lib/notify";
+import { Bell } from "lucide-react";
 import { pct } from "@/components/ui";
 
 const BAR_COLORS = ["bg-blue-500", "bg-teal-500", "bg-orange-400", "bg-violet-500", "bg-pink-500", "bg-emerald-500"];
@@ -19,6 +21,7 @@ export default async function Panel() {
   const today = startOfDay();
   const week = new Date(today.getTime() - 6 * 86400000);
   const subjectIds = await examSubjectIds(profile.examId);
+  await generateDailyNotifications(user.id).catch(() => {});
   const [todayAtt, weekAtt, todaySess, weekSess, subjects, totalTopics, done, dueCount, weakTopics, streak, lastAttempt, lastMock, allAtt, badgePts, daily, unread] = await Promise.all([
     db.questionAttempt.aggregate({ where: { userId: user.id, createdAt: { gte: today } }, _count: true, _sum: { timeSpentSec: true } }),
     db.questionAttempt.aggregate({ where: { userId: user.id, createdAt: { gte: week } }, _count: true, _sum: { timeSpentSec: true } }),
@@ -74,8 +77,8 @@ export default async function Panel() {
     { href: "/program", label: "Çalışma Programı", Icon: CalendarCheck, c: "from-emerald-500 to-green-600" },
     { href: "/istatistik", label: "İstatistikler", Icon: BarChart3, c: "from-teal-500 to-emerald-600" },
     { href: "/kartlar", label: "Flashcard", Icon: Layers, c: "from-indigo-500 to-blue-600" },
-    { href: null, label: "Kütüphane", Icon: Library, c: "from-fuchsia-500 to-purple-600" },
-    { href: null, label: "Pomodoro", Icon: Timer, c: "from-orange-500 to-amber-500" },
+    { href: "/kutuphane", label: "Kütüphane", Icon: Library, c: "from-fuchsia-500 to-purple-600" },
+    { href: "/odak", label: "Pomodoro", Icon: Timer, c: "from-orange-500 to-amber-500" },
   ];
 
   return (
@@ -87,9 +90,13 @@ export default async function Panel() {
             <h1 className="text-2xl font-bold">Merhaba {user.name.split(" ")[0]}! 👋</h1>
             <p className="text-sm text-blue-100/90">Hedefine ulaşman için bugün de buradayız.</p>
           </div>
-          <div className="glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold" title="Toplam XP">
-            <span className="grid size-5 place-items-center rounded-full bg-amber-400 text-[11px] text-amber-900">★</span>{xp.toLocaleString("tr-TR")}
-            {unread > 0 && <span className="ml-1 size-2 rounded-full bg-red-500" aria-label={`${unread} okunmamış bildirim`} />}
+          <div className="flex items-center gap-2">
+            <Link href="/rozetler" className="glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold" title="Toplam XP">
+              <span className="grid size-5 place-items-center rounded-full bg-amber-400 text-[11px] text-amber-900">★</span>{xp.toLocaleString("tr-TR")}
+            </Link>
+            <Link href="/bildirimler" aria-label={`Bildirimler${unread ? ` (${unread} okunmamış)` : ""}`} className="glass relative grid size-9 place-items-center rounded-full">
+              <Bell size={18} />{unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold">{unread}</span>}
+            </Link>
           </div>
         </div>
 
@@ -103,14 +110,14 @@ export default async function Panel() {
                 : <p className="text-sm font-semibold text-blue-600">Sınav tarihini ekle →</p>}
             </div>
           </Link>
-          <div className="glass flex items-center gap-3 rounded-2xl p-3">
+          <Link href="/rozetler" className="glass flex items-center gap-3 rounded-2xl p-3">
             <Trophy className="shrink-0 text-amber-300" size={30} />
             <div className="min-w-0 flex-1">
               <p className="font-bold">Seviye {lvl.level}</p>
               <div className="my-1 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400" style={{ width: `${pct(lvl.into, lvl.need)}%` }} /></div>
               <p className="text-[11px] text-blue-100">{lvl.into} / {lvl.need} XP</p>
             </div>
-          </div>
+          </Link>
         </div>
 
         <div className="grid grid-cols-[1.5fr_1fr] gap-3">

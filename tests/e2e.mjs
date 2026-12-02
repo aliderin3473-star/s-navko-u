@@ -89,6 +89,56 @@ ok(!(await p.getByText("Henüz deneme yok").count()), "deneme istatistiğe yans�
 await p.screenshot({ path: SHOTS + "/istatistik.png", fullPage: true });
 await p.goto(BASE + "/program"); await p.screenshot({ path: SHOTS + "/program.png", fullPage: true });
 
+// ---- Aşama 5 ----
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
+await p.goto(BASE + "/kutuphane"); await p.click("summary:has-text('Kaynak ekle')");
+await p.fill("form input[name=title]", "Sahte exe"); await p.setInputFiles("#file", { name: "virus.pdf", mimeType: "application/pdf", buffer: Buffer.from("MZ\x90\x00 not a pdf") });
+await p.click("button:has-text('Ekle')"); ok(await vis(p.getByText("Desteklenmeyen dosya türü")), "uzantısı .pdf olan sahte dosya reddedilir");
+await p.fill("form input[name=title]", "Anayasa özet PDF"); await p.setInputFiles("#file", { name: "ozet.pdf", mimeType: "application/pdf", buffer: PDF });
+await p.click("button:has-text('Ekle')"); ok(await vis(p.getByText("Kaynak eklendi")), "PDF yüklenir");
+await p.fill("form input[name=title]", "Ders videosu"); await p.fill("input[name=url]", "https://www.youtube.com/watch?v=abc123"); await p.click("button:has-text('Ekle')");
+await p.reload(); ok(await vis(p.getByText("Anayasa özet PDF")) && await vis(p.getByText("Ders videosu")), "kaynaklar listelenir");
+const fileHref = await p.locator("a[href^='/api/files/']").first().getAttribute("href");
+const own = await p.request.get(BASE + fileHref); ok(own.status() === 200 && (await own.body()).subarray(0, 5).toString() === "%PDF-", "sahibi dosyayı görüntüler");
+await p.locator("button[aria-label='Favorilere ekle']").first().click(); await p.waitForTimeout(500);
+await p.click("a:has-text('Favoriler')"); await p.waitForURL(/fav=1/); ok(await p.locator("li.card").count() === 1, "favori filtresi");
+await p.click("a:has-text('Video')"); await p.waitForURL(/kind=VIDEO/); await p.locator("li.card").first().waitFor(); ok(await p.locator("li.card").count() === 1 && await vis(p.getByText("Ders videosu")) && !(await p.getByText("Anayasa özet PDF").count()), "tür filtresi (yalnız video)");
+const ctx3 = await b.newContext(); const p3 = await ctx3.newPage();
+await p3.goto(BASE + "/kayit"); await p3.fill("#name", "Başka Öğrenci"); await p3.fill("#email", `o${Date.now()}@ex.com`); await p3.fill("#password", "guvenli123");
+await p3.click("button:has-text('Hesap oluştur')"); await p3.waitForURL("**/panel");
+ok((await p3.request.get(BASE + fileHref)).status() === 404, "başka öğrenci dosyaya erişemez (izolasyon)");
+await p3.goto(BASE + "/kutuphane"); ok(!(await p3.getByText("Anayasa özet PDF").count()), "başka öğrencinin kütüphanesinde görünmez");
+ok((await p3.request.get(BASE + "/api/files/olmayan")).status() === 404, "olmayan dosya 404");
+await ctx3.close();
+
+await p.goto(BASE + "/notlar?yeni"); await p.fill("input[name=title]", "Görselli not"); await p.fill("textarea[name=body]", "şema");
+await p.setInputFiles("#images", { name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+await p.click("button:has-text('Kaydet')"); ok(await vis(p.locator("img[alt='Not görseli']")), "nota görsel eklenir");
+
+await p.clock.install();
+await p.goto(BASE + "/odak"); await p.click("button[aria-label='Ayarlar']"); await p.locator("label:has-text('Çalışma') input").fill("1");
+await p.click("button:has-text('Başlat')"); await p.clock.runFor(62000); await p.waitForTimeout(1500);
+ok(await vis(p.getByText("Kısa mola · 1 pomodoro")), "pomodoro tamamlanır, molaya geçer");
+await p.reload(); ok(await vis(p.getByText("Genel çalışma")), "odak oturumu geçmişe kaydedilir");
+await p.screenshot({ path: SHOTS + "/odak.png", fullPage: true });
+
+await p.goto(BASE + "/bildirimler"); ok(await vis(p.getByText("Bugünün görevleri")), "bekleyen görev bildirimi üretilir");
+ok(await vis(p.getByText(/Yeni rozet/)), "rozet bildirimi");
+await p.click("summary:has-text('Bildirim tercihleri')"); await p.uncheck("input[name=weeklyReport]"); await p.click("button:has-text('Kaydet')");
+await p.reload(); await p.click("summary:has-text('Bildirim tercihleri')"); ok(!(await p.isChecked("input[name=weeklyReport]")), "bildirim tercihi kaydedilir");
+await p.click("button:has-text('Tümünü okundu say')"); await p.waitForTimeout(500); ok(!(await p.getByText("Tümünü okundu say").count()), "bildirimler okundu işaretlenir");
+
+await p.goto(BASE + "/rozetler"); ok(await vis(p.getByText("Bu haftanın hedefi")), "rozet/seviye sayfası");
+ok(await p.locator(".card:has-text('İlk Deneme')").first().evaluate((e) => !e.className.includes("grayscale")), "kazanılan rozet açık görünür");
+
+await p.goto(BASE + "/abonelik"); ok(await vis(p.getByText("Mevcut plan: Ücretsiz")), "abonelik sayfası (ücretsiz)");
+await p.locator("form:has-text('Yıllık') button").click(); await p.waitForURL(/odeme=basarili/);
+ok(await vis(p.getByText("Mevcut plan: Premium")), "test ödemesiyle premium aktif");
+ok(await vis(p.getByText("Ödendi")), "ödeme geçmişi");
+const cronNo = await p.request.post(BASE + "/api/cron/notifications"); ok(cronNo.status() === 401, "cron uç noktası gizli anahtar olmadan reddedilir");
+const cronOk = await p.request.post(BASE + "/api/cron/notifications?evening=1", { headers: { authorization: "Bearer dev-cron-secret" } });
+ok(cronOk.status() === 200 && (await cronOk.json()).processed > 0, "cron tüm öğrenciler için bildirim üretir");
+
 // Veri izolasyonu: başka kullanıcı ilk kullanıcının yanlışlarını görmez
 const ctx2 = await b.newContext(); const p2 = await ctx2.newPage();
 await p2.goto(BASE + "/giris"); await p2.fill("#email", "admin@sinav.local"); await p2.fill("#password", "admin12345");

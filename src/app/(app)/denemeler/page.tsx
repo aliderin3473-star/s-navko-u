@@ -20,7 +20,8 @@ export default async function Denemeler({ searchParams }: { searchParams: Promis
         <label className="text-xs">Soru sayısı<input name="count" type="number" min={5} max={120} defaultValue={20} className="input mt-1 !w-24 !text-fg" /></label>
         <button className="btn bg-white text-indigo-700">Oluştur</button>
       </form>
-      {hata && <p role="alert" className="text-sm text-bad">Bu sınav için yeterli soru bulunamadı.</p>}
+      {hata === "soru-yok" && <p role="alert" className="text-sm text-bad">Bu sınav için yeterli soru bulunamadı.</p>}
+      {hata === "kota" && <p role="alert" className="text-sm text-bad">Ücretsiz planda haftada 2 kişisel deneme oluşturabilirsin. <Link href="/abonelik" className="font-semibold text-brand">Premium&apos;a göz at →</Link></p>}
 
       <section className="space-y-2">
         <h2 className="font-semibold">Denemeler</h2>

@@ -5,10 +5,13 @@ import { TopicStatus, WrongReason } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { recordAnswer } from "@/lib/answers";
+import { questionQuota } from "@/lib/billing";
 import { awardAchievements } from "@/lib/gamification";
 
 export async function answerQuestion(questionId: string, selected: string[], timeSpentSec: number) {
   const user = await requireUser();
+  const quota = await questionQuota(user.id);
+  if (quota.left <= 0) return { quotaExceeded: true as const, limit: quota.limit };
   const q = await db.question.findUniqueOrThrow({
     where: { id: questionId },
     select: { id: true, explanation: true, options: { select: { id: true, isCorrect: true } } },
