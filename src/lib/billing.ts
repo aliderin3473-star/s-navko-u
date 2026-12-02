@@ -50,12 +50,14 @@ export function getProvider(): PaymentProvider | null {
 export async function completePayment(paymentId: string, providerRef: string) {
   const p = await db.payment.findUnique({ where: { id: paymentId } });
   if (!p || p.status === "PAID") return;
+  const userId = p.userId;
+  if (!userId) { await db.payment.update({ where: { id: p.id }, data: { status: "FAILED", providerRef } }); return; } // hesap silinmiş
   const period = (p.amount === PRICES.YEARLY.amount ? "YEARLY" : "MONTHLY") as Period;
-  const { endsAt } = await getPlan(p.userId);
+  const { endsAt } = await getPlan(userId);
   const start = endsAt && endsAt > new Date() ? endsAt : new Date();
   const end = new Date(start); end.setMonth(end.getMonth() + PRICES[period].months);
   await db.$transaction(async (tx) => {
-    const sub = await tx.subscription.create({ data: { userId: p.userId, plan: "PREMIUM", period, provider: p.provider, startsAt: start, endsAt: end } });
+    const sub = await tx.subscription.create({ data: { userId, plan: "PREMIUM", period, provider: p.provider, startsAt: start, endsAt: end } });
     await tx.payment.update({ where: { id: p.id }, data: { status: "PAID", providerRef, subscriptionId: sub.id } });
   });
 }

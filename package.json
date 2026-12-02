@@ -10,7 +10,9 @@
     "test": "vitest run",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "test:e2e": "node tests/e2e.mjs ."
+    "test:e2e": "node tests/e2e.mjs .",
+    "postinstall": "prisma generate",
+    "build:deploy": "prisma migrate deploy && prisma db seed && next build"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",

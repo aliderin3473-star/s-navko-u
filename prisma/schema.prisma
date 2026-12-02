@@ -64,6 +64,8 @@ model User {
   passwordHash String
   role         Role     @default(STUDENT)
   disabled     Boolean  @default(false) // yönetici tarafından askıya alındı
+  consentAt      DateTime? // KVKK aydınlatma metni onay zamanı
+  consentVersion String?
   createdAt    DateTime @default(now())
 
   profiles        StudentProfile[]
@@ -513,7 +515,7 @@ model PushSubscription {
 
 model Payment {
   id             String   @id @default(cuid())
-  userId         String
+  userId         String? // hesap silinince yasal saklama için kayıt kalır, kişi bağı kopar
   subscriptionId String?
   provider       String
   providerRef    String?
@@ -521,7 +523,7 @@ model Payment {
   currency       String   @default("TRY")
   status         String // PENDING | PAID | FAILED | REFUNDED
   createdAt      DateTime @default(now())
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
 }
