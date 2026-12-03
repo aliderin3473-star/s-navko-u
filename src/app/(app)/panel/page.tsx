@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   BarChart3, BookOpen, CalendarDays, ChevronRight, Clock, ClipboardList, Flame, Layers, Library, Search, Calculator,
-  Play, Sparkles, Target, Timer, Trophy, XCircle, CheckCircle2, BookMarked, CalendarCheck,
+  Play, Sparkles, Target, Timer, Trophy, XCircle, BookMarked, CalendarCheck,
 } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -102,37 +102,17 @@ export default async function Panel() {
           </div>
         </div>
 
-        <div className="grid grid-cols-[1.15fr_1fr] gap-3">
-          <Link href="/profil" className="flex items-center gap-3 rounded-2xl bg-white p-3 text-slate-900 shadow-lg">
-            <CalendarDays className="shrink-0 text-blue-600" size={30} />
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold">{profile.exam.name} sınavına</p>
-              {daysLeft !== null
-                ? <p className="text-2xl font-extrabold leading-tight text-indigo-900">{daysLeft} <span className="text-base text-blue-600">gün kaldı</span></p>
-                : <p className="text-sm font-semibold text-blue-600">Sınav tarihini ekle →</p>}
-            </div>
-          </Link>
-          <Link href="/rozetler" className="glass flex items-center gap-3 rounded-2xl p-3">
-            <Trophy className="shrink-0 text-amber-300" size={30} />
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">Seviye {lvl.level}</p>
-              <div className="my-1 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400" style={{ width: `${pct(lvl.into, lvl.need)}%` }} /></div>
-              <p className="text-[11px] text-blue-100">{lvl.into} / {lvl.need} XP</p>
-            </div>
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-[1.5fr_1fr] gap-3">
-          <div className="rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 p-3.5 shadow-lg ring-1 ring-white/20">
-            <div className="flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-1.5"><Target size={16} /> Günlük Hedef</span>
-              {goalPct >= 100 ? <CheckCircle2 className="text-emerald-300" size={20} /> : <span>%{goalPct}</span>}</div>
-            <p className="my-1 text-2xl font-extrabold">{solvedToday}<span className="text-base font-semibold text-blue-100"> / {profile.dailyGoalQuestions} soru</span></p>
-            <div className="h-2.5 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-green-300" style={{ width: `${Math.min(goalPct, 100)}%` }} /></div>
-          </div>
-          <div className="flex flex-col justify-center rounded-2xl bg-white p-3.5 text-slate-900 shadow-lg">
-            <p className="flex items-center gap-1 text-sm font-semibold"><Flame className="text-orange-500" size={18} /> Çalışma Serisi</p>
-            <p className="text-2xl font-extrabold text-indigo-900">{streak} <span className="text-base">gün</span></p>
-          </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <HeroTile href="/profil" icon={<CalendarDays size={16} />} color="bg-blue-500" label={`${profile.exam.name} sınavına`}
+            value={daysLeft !== null ? <>{daysLeft}<small> gün</small></> : <span className="text-lg">Tarih ekle</span>}
+            foot={<span>{daysLeft !== null ? "kaldı" : "Geri sayımı başlat →"}</span>} />
+          <HeroTile href="/sorular" icon={<Target size={16} />} color="bg-emerald-500" label="Günlük hedef"
+            value={<>{solvedToday}<small> / {profile.dailyGoalQuestions}</small></>}
+            foot={<HeroBar value={goalPct} className="from-emerald-400 to-green-300" />} />
+          <HeroTile href="/istatistik" icon={<Flame size={16} />} color="bg-orange-500" label="Çalışma serisi"
+            value={<>{streak}<small> gün</small></>} foot={<span>{streak ? "Seriyi bozma!" : "Bugün başla"}</span>} />
+          <HeroTile href="/rozetler" icon={<Trophy size={16} />} color="bg-amber-500" label={`Seviye ${lvl.level}`}
+            value={<>{lvl.into}<small> / {lvl.need} XP</small></>} foot={<HeroBar value={pct(lvl.into, lvl.need)} className="from-amber-300 to-orange-400" />} />
         </div>
       </section>
 
@@ -239,4 +219,18 @@ export default async function Panel() {
       </Link>
     </div>
   );
+}
+
+// Hero kartları: dördü de aynı boyut ve görünümde
+function HeroTile({ href, icon, color, label, value, foot }: { href: string; icon: React.ReactNode; color: string; label: string; value: React.ReactNode; foot: React.ReactNode }) {
+  return (
+    <Link href={href} className="glass flex min-h-[104px] min-w-0 flex-col gap-1.5 rounded-2xl p-3 transition hover:bg-white/20">
+      <span className="flex items-center gap-2 truncate text-[13px] font-semibold"><span className={`grid size-[26px] shrink-0 place-items-center rounded-lg ${color}`}>{icon}</span>{label}</span>
+      <b className="mt-auto text-[26px] font-extrabold leading-tight tabular-nums [&_small]:text-sm [&_small]:font-semibold [&_small]:opacity-80">{value}</b>
+      <span className="flex h-4 items-center text-xs text-blue-100">{foot}</span>
+    </Link>
+  );
+}
+function HeroBar({ value, className }: { value: number; className: string }) {
+  return <span className="block h-1.5 w-full overflow-hidden rounded-full bg-white/20"><span className={`block h-full rounded-full bg-gradient-to-r ${className}`} style={{ width: `${Math.min(value, 100)}%` }} /></span>;
 }
