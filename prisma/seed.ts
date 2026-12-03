@@ -10,8 +10,11 @@ const EXAMS: Record<string, { name: string; dur: number; pen: number; subjects: 
     "Fizik": ["Hareket", "Kuvvet ve Newton Yasaları", "Enerji"],
     "Tarih": ["İlk Türk Devletleri", "Osmanlı Kuruluş", "Kurtuluş Savaşı"] } },
   KPSS: { name: "KPSS", dur: 130, pen: 0.25, subjects: {
-    "Türkçe": ["Sözcükte Anlam", "Paragraf"], "Matematik": ["Temel Kavramlar", "Problemler"],
-    "Tarih": ["Kurtuluş Savaşı", "Atatürk İlkeleri"], "Coğrafya": ["Türkiye'nin İklimi"], "Vatandaşlık": ["Anayasa Hukuku Temel"] } },
+    "Türkçe": ["Sözcükte Anlam", "Cümlede Anlam", "Paragraf", "Ses Bilgisi", "Yazım Kuralları", "Noktalama İşaretleri", "Sözcük Türleri"],
+    "Matematik": ["Temel Kavramlar", "Sayı Basamakları", "Bölme-Bölünebilme", "Rasyonel Sayılar", "Üslü Sayılar", "Problemler", "Oran-Orantı", "Yüzde Problemleri"],
+    "Tarih": ["İlk Türk Devletleri", "Osmanlı Kuruluş", "Kurtuluş Savaşı", "Atatürk İlkeleri", "Atatürk İnkılapları"],
+    "Coğrafya": ["Türkiye'nin Coğrafi Konumu", "Türkiye'nin İklimi", "Türkiye'nin Yer Şekilleri", "Nüfus ve Yerleşme"],
+    "Vatandaşlık": ["Anayasa Hukuku Temel", "Temel Hak ve Ödevler", "Yasama", "Yürütme", "Yargı"] } },
   HMGS: { name: "HMGS", dur: 150, pen: 0.25, subjects: {
     "Anayasa Hukuku": ["Temel Kavramlar", "Yasama", "Yürütme", "Yargı"], "Medeni Hukuk": ["Kişiler Hukuku", "Aile Hukuku"],
     "Borçlar Hukuku": ["Genel Hükümler"], "Ceza Hukuku": ["Genel Hükümler"] } },
