@@ -85,7 +85,7 @@ export default async function Istatistik() {
       </section>
 
       <section className="card space-y-2">
-        <h2 className="font-semibold">En çok yanlış yapılan konular</h2>
+        <div className="flex items-center justify-between"><h2 className="font-semibold">En çok yanlış yapılan konular</h2><Link href="/analiz" className="text-xs font-semibold text-brand">Detaylı eksik analizi →</Link></div>
         {!worst.length && <p className="text-sm text-muted">Henüz yanlış yok.</p>}
         {worst.map((t) => (
           <Link key={t.topicId} href={`/coz?topicId=${t.topicId}&count=10`} className="flex items-center gap-2 text-sm">

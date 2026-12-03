@@ -38,6 +38,10 @@ await p.waitForSelector("text=Test tamamlandı"); ok(true, "test özeti gösteri
 await p.goto(BASE + "/yanlislar");
 if (wrong) { ok(await p.locator("li.card").count() >= 1, "yanlış soru deftere eklendi (bugün tekrar)"); ok(await p.getByText("Dikkat hatası (1)").isVisible(), "yanlış nedeni kaydedildi"); }
 await p.screenshot({ path: SHOTS + "/yanlislar.png", fullPage: true });
+await p.goto(BASE + "/analiz"); ok(await vis(p.getByRole("heading", { name: "Eksik Analizi" })), "eksik analizi sayfası açılır");
+ok(await vis(p.getByText("Ders ders durumun")) && await vis(p.getByText("Anayasa Hukuku").first()), "ders ders durum listelenir");
+await p.screenshot({ path: SHOTS + "/analiz.png", fullPage: true });
+if (wrong) { ok(await p.getByTestId("weak-topic").count() >= 1, "yanlış yapılan konu eksik olarak bildirilir"); ok(await vis(p.getByText("Dikkat hatası")), "yanlış nedeni analizde"); await p.getByTestId("weak-topic").first().getByText("10 soru çöz").click(); await p.waitForURL(/topicId=/); ok(true, "eksik konudan teste geçilir"); }
 await p.goto(BASE + "/sorular"); ok(await p.getByText("Favoriler (1)").isVisible(), "favori sayısı soru bankasında");
 
 // Konu durumu
