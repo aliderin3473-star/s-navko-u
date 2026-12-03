@@ -1,3 +1,4 @@
+import { OfflineSync } from "@/components/OfflineSync";
 import { requireUser } from "@/lib/auth";
 import { BottomNav, SideNav } from "@/components/Nav";
 
@@ -7,6 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-dvh">
       <SideNav isAdmin={user.role === "ADMIN"} />
       <main className="mx-auto w-full max-w-3xl px-4 pb-32 pt-5 md:pb-10">{children}</main>
+      <OfflineSync />
       <BottomNav />
     </div>
   );

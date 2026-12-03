@@ -5,6 +5,7 @@ import { ExamFields } from "@/components/AuthForms";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getPlan } from "@/lib/billing";
 import { logout } from "@/app/actions/auth";
+import { AccountData } from "@/components/AccountData";
 import { activateProfile, saveProfile, sendFeedback } from "@/app/actions/profile";
 
 export default async function Profil({ searchParams }: { searchParams: Promise<{ yeni?: string; geribildirim?: string }> }) {
@@ -52,6 +53,8 @@ export default async function Profil({ searchParams }: { searchParams: Promise<{
           <div className="flex flex-wrap gap-2">{badges.map((b) => <span key={b.achievementId} className="chip" title={b.achievement.description}>🏅 {b.achievement.name}</span>)}</div>
         </section>
       )}
+
+      <AccountData isAdmin={user.role === "ADMIN"} />
 
       <details className="card" open={!!geribildirim}>
         <summary className="cursor-pointer text-sm font-semibold">💬 Geri bildirim gönder</summary>

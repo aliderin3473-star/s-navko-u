@@ -3,7 +3,11 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import bcrypt from "bcryptjs";
+import { destroySession, requireUser } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
+import { storage } from "@/lib/storage";
+import { logInfo } from "@/lib/log";
 
 const Schema = z.object({
   examId: z.string().min(1),
@@ -48,4 +52,21 @@ export async function sendFeedback(fd: FormData) {
   const message = z.string().trim().min(3).max(3000).parse(fd.get("message"));
   await db.feedback.create({ data: { userId: user.id, message, page: String(fd.get("page") ?? "") || null } });
   redirect("/profil?geribildirim=1");
+}
+
+export type DeleteState = { error?: string } | undefined;
+
+// KVKK: hesabı ve tüm eğitim verilerini kalıcı olarak siler. Ödeme kayıtları yasal saklama için kişi bağı kopartılarak kalır.
+export async function deleteAccount(_: DeleteState, fd: FormData): Promise<DeleteState> {
+  const user = await requireUser();
+  if (user.role === "ADMIN") return { error: "Yönetici hesapları buradan silinemez." };
+  if (fd.get("confirm") !== "SİL") return { error: "Onay için kutuya büyük harflerle SİL yazın." };
+  if (!rateLimit(`delete:${user.id}`, 5, 15 * 60_000)) return { error: "Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyin." };
+  const full = await db.user.findUnique({ where: { id: user.id }, select: { passwordHash: true, files: { select: { path: true } } } });
+  if (!full || !(await bcrypt.compare(String(fd.get("password") ?? ""), full.passwordHash))) return { error: "Şifre hatalı." };
+  await db.user.delete({ where: { id: user.id } }); // ilişkili kayıtlar veritabanında cascade ile silinir
+  await Promise.all(full.files.map((f) => storage.remove(f.path)));
+  logInfo("account", "Hesap silindi", { userId: user.id, files: full.files.length });
+  await destroySession();
+  redirect("/giris?hesap=silindi");
 }

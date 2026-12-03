@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { createSession, destroySession } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
+import { CONSENT_VERSION } from "@/lib/legal";
 
 export type FormState = { error?: string } | undefined;
 
@@ -17,6 +18,7 @@ const RegisterSchema = z.object({
   dailyGoalMinutes: z.coerce.number().int().min(15).max(960),
   dailyGoalQuestions: z.coerce.number().int().min(5).max(1000),
   targetScore: z.string().max(60).optional(),
+  consent: z.literal("on", { error: "Devam etmek için aydınlatma metnini onaylamalısın" }),
 });
 
 export async function register(_: FormState, fd: FormData): Promise<FormState> {
@@ -27,6 +29,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const user = await db.user.create({
     data: {
       name: d.name, email: d.email, passwordHash: await bcrypt.hash(d.password, 10),
+      consentAt: new Date(), consentVersion: CONSENT_VERSION,
       subscriptions: { create: { plan: "FREE" } },
       profiles: { create: {
         examId: d.examId, examDate: d.examDate ? new Date(d.examDate) : null,

@@ -15,6 +15,9 @@ await p.fill("#password", "guvenli123");
 await p.selectOption("#examId", { label: "HMGS" });
 await p.fill("#examDate", "2027-06-15");
 await p.locator("label:has-text('Anayasa Hukuku') >> nth=1").click();
+await p.click("button:has-text('Hesap oluştur')"); await p.waitForTimeout(400);
+ok(p.url().includes("/kayit") && await p.locator("input[name=consent]:invalid").count() === 1, "aydınlatma metni onayı olmadan kayıt olunamaz");
+await p.check("input[name=consent]");
 await p.click("button:has-text('Hesap oluştur')"); await p.waitForURL("**/panel");
 ok(await vis(p.getByText("HMGS sınavına")), "kayıt → panel (HMGS profili)");
 ok(await vis(p.getByText("Zayıf dersin Anayasa Hukuku")), "zayıf ders önerisi görünür");
@@ -104,7 +107,7 @@ await p.locator("button[aria-label='Favorilere ekle']").first().click(); await p
 await p.click("a:has-text('Favoriler')"); await p.waitForURL(/fav=1/); ok(await p.locator("li.card").count() === 1, "favori filtresi");
 await p.click("a:has-text('Video')"); await p.waitForURL(/kind=VIDEO/); await p.locator("li.card").first().waitFor(); ok(await p.locator("li.card").count() === 1 && await vis(p.getByText("Ders videosu")) && !(await p.getByText("Anayasa özet PDF").count()), "tür filtresi (yalnız video)");
 const ctx3 = await b.newContext(); const p3 = await ctx3.newPage();
-await p3.goto(BASE + "/kayit"); await p3.fill("#name", "Başka Öğrenci"); await p3.fill("#email", `o${Date.now()}@ex.com`); await p3.fill("#password", "guvenli123");
+await p3.goto(BASE + "/kayit"); await p3.fill("#name", "Başka Öğrenci"); await p3.fill("#email", `o${Date.now()}@ex.com`); await p3.fill("#password", "guvenli123"); await p3.check("input[name=consent]");
 await p3.click("button:has-text('Hesap oluştur')"); await p3.waitForURL("**/panel");
 ok((await p3.request.get(BASE + fileHref)).status() === 404, "başka öğrenci dosyaya erişemez (izolasyon)");
 await p3.goto(BASE + "/kutuphane"); ok(!(await p3.getByText("Anayasa özet PDF").count()), "başka öğrencinin kütüphanesinde görünmez");
@@ -201,7 +204,7 @@ ok(await vis(p2.getByText(/öğrenciye gönderildi/)), "toplu bildirim gönderil
 await p.goto(BASE + "/bildirimler"); ok(await vis(p.getByText(`Duyuru ${uniq}`)), "öğrenci toplu bildirimi alır");
 
 const ctx4 = await b.newContext(); const p4 = await ctx4.newPage(); const e4 = `ban${uniq}@ex.com`;
-await p4.goto(BASE + "/kayit"); await p4.fill("#name", "Askı Test"); await p4.fill("#email", e4); await p4.fill("#password", "guvenli123"); await p4.click("button:has-text('Hesap oluştur')"); await p4.waitForURL("**/panel");
+await p4.goto(BASE + "/kayit"); await p4.fill("#name", "Askı Test"); await p4.fill("#email", e4); await p4.fill("#password", "guvenli123"); await p4.check("input[name=consent]"); await p4.click("button:has-text('Hesap oluştur')"); await p4.waitForURL("**/panel");
 await p2.goto(BASE + "/admin/kullanicilar?q=" + e4); await p2.click("button:has-text('Askıya al')"); await p2.waitForTimeout(600);
 await p4.goto(BASE + "/panel"); ok(p4.url().includes("/giris"), "askıya alınan kullanıcının oturumu düşer");
 await p4.fill("#email", e4); await p4.fill("#password", "guvenli123"); await p4.click("button:has-text('Giriş yap')"); ok(await vis(p4.getByText("askıya alınmış")), "askıdaki kullanıcı giriş yapamaz");
@@ -211,5 +214,41 @@ await p2.setViewportSize({ width: 1280, height: 900 }); await p2.goto(BASE + "/a
 await p2.goto(BASE + "/admin"); await p2.screenshot({ path: SHOTS + "/admin-pano.png" });
 
 await p.evaluate(() => document.documentElement.classList.add("dark")); await p.screenshot({ path: SHOTS + "/panel-dark.png", fullPage: true });
+// --- Çevrimdışı cevap kuyruğu ---
+await p.goto(BASE + "/coz?count=3");
+const attemptsBefore = (await (await p.request.get(BASE + "/api/hesap/veri")).json()).data.attempts.length;
+await ctx.setOffline(true);
+await p.locator("article ul button").first().click(); await p.click("button:has-text('Cevapla')");
+ok(await vis(p.getByText("Çevrimdışı kaydedildi")), "çevrimdışı cevap kuyruğa alınır");
+ok(await vis(p.getByText(/Çevrimdışısın.*1 cevap/)), "çevrimdışı uyarısı ve bekleyen sayı görünür");
+await ctx.setOffline(false);
+ok(await vis(p.getByText("Çevrimdışı verdiğin 1 cevap kaydedildi")), "bağlantı gelince kuyruk gönderilir");
+const attemptsAfter = (await (await p.request.get(BASE + "/api/hesap/veri")).json()).data.attempts.length;
+ok(attemptsAfter === attemptsBefore + 1, "çevrimdışı cevap sunucuya kaydedildi");
+ok(await p.evaluate(() => JSON.parse(localStorage.getItem("sinav:pending-answers") || "[]").length) === 0, "kuyruk boşaldı");
+
+// --- Hata sayfaları ve sağlık kontrolü ---
+const health = await p.request.get(BASE + "/api/health"); const hj = await health.json();
+ok(health.status() === 200 && hj.status === "ok" && hj.db === "ok", "sağlık kontrolü veritabanını doğrular");
+await p.goto(BASE + "/olmayan-sayfa-xyz"); ok(await vis(p.getByText("Sayfa bulunamadı")), "özel 404 sayfası");
+await p.goto(BASE + "/gizlilik"); ok(await vis(p.getByText("Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni")), "gizlilik sayfası açılır");
+
+// --- KVKK: veri indirme ve hesap silme ---
+const anon = await b.newContext(); ok((await anon.request.get(BASE + "/api/hesap/veri")).status() === 401, "veri indirme giriş gerektirir"); await anon.close();
+const ex = await p.request.get(BASE + "/api/hesap/veri"); const exText = await ex.text(); const exJ = JSON.parse(exText);
+ok(ex.status() === 200 && (ex.headers()["content-disposition"] || "").includes("attachment") && exJ.data.email && exJ.data.consentVersion, "öğrenci verilerini JSON olarak indirir (rıza sürümü dahil)");
+ok(!exText.includes("passwordHash") && !exText.includes("$2"), "dışa aktarımda şifre özeti yok");
+const myEmail = exJ.data.email;
+await p.goto(BASE + "/profil"); await p.click("button:has-text('Hesabımı sil')");
+await p.fill("#del-pw", "yanlis-sifre"); await p.fill("#del-confirm", "SİL"); await p.click("button:has-text('Kalıcı olarak sil')");
+ok(await vis(p.getByText("Şifre hatalı.")), "yanlış şifreyle hesap silinmez");
+await p.fill("#del-pw", "guvenli123"); await p.fill("#del-confirm", "SİL"); await p.click("button:has-text('Kalıcı olarak sil')");
+await p.waitForURL("**/giris?hesap=silindi"); ok(await vis(p.getByText("kalıcı olarak silindi")), "hesap silinir ve oturum kapanır");
+const { existsSync, readdirSync } = await import("fs");
+const udir = `storage/${exJ.data.id}`;
+ok(exJ.data.files.length > 0 && (!existsSync(udir) || readdirSync(udir).length === 0), "silinen hesabın yüklediği dosyalar diskten kaldırıldı");
+await p.fill("#email", myEmail); await p.fill("#password", "guvenli123"); await p.click("button:has-text('Giriş yap')");
+ok(await vis(p.getByText("E-posta veya şifre hatalı")), "silinen hesapla giriş yapılamaz");
+
 ok(errs.length === 0, "tarayıcı hatası yok " + errs.join("; "));
 await b.close();

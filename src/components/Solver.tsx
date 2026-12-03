@@ -6,8 +6,9 @@ import { answerQuestion, reportQuestion, setWrongReason, toggleBookmark } from "
 import type { ClientQuestion } from "@/lib/questions";
 
 import { DIFF, ORIGIN, REASONS } from "@/lib/labels";
+import { enqueue } from "@/lib/offline-queue";
 
-type Result = { isCorrect: boolean; correctIds: string[]; explanation: string };
+type Result = { isCorrect: boolean; correctIds: string[]; explanation: string; pending?: boolean };
 
 export function Solver({ questions: initial, bookmarks, timerMin }: {
   questions: ClientQuestion[]; bookmarks: { questionId: string; kind: string }[]; timerMin: number;
@@ -41,10 +42,20 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
   }
   function submit() {
     const spent = (Date.now() - startedAt.current) / 1000;
+    // Bağlantı yoksa (veya istek ağ hatasıyla düşerse) cevap kuyruğa alınır, bağlantı gelince gönderilir.
+    const queue = () => {
+      enqueue({ questionId: q.id, selected, spent, at: Date.now() });
+      setResults((m) => ({ ...m, [q.id]: { isCorrect: false, correctIds: [], explanation: "", pending: true } }));
+    };
+    if (typeof navigator !== "undefined" && !navigator.onLine) return queue();
     start(async () => {
-      const r = await answerQuestion(q.id, selected, spent);
-      if ("quotaExceeded" in r) { setQuota(r.limit ?? 0); return; }
-      setResults((m) => ({ ...m, [q.id]: r }));
+      try {
+        const r = await answerQuestion(q.id, selected, spent);
+        if ("quotaExceeded" in r) { setQuota(r.limit ?? 0); return; }
+        setResults((m) => ({ ...m, [q.id]: r }));
+      } catch {
+        if (!navigator.onLine) queue(); else alert("Cevap kaydedilemedi. Lütfen tekrar dene.");
+      }
     });
   }
   function next() {
@@ -72,7 +83,9 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
       </div>
     );
   if (finished) {
-    const vals = Object.values(results);
+    const all = Object.values(results);
+    const queued = all.filter((r) => r.pending).length;
+    const vals = all.filter((r) => !r.pending);
     const correct = vals.filter((r) => r.isCorrect).length;
     return (
       <div className="card space-y-4 text-center">
@@ -81,8 +94,9 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-xl bg-soft p-3"><div className="text-2xl font-bold text-ok">{correct}</div><div className="text-xs text-muted">Doğru</div></div>
           <div className="rounded-xl bg-soft p-3"><div className="text-2xl font-bold text-bad">{vals.length - correct}</div><div className="text-xs text-muted">Yanlış</div></div>
-          <div className="rounded-xl bg-soft p-3"><div className="text-2xl font-bold">{questions.length - vals.length}</div><div className="text-xs text-muted">Boş</div></div>
+          <div className="rounded-xl bg-soft p-3"><div className="text-2xl font-bold">{questions.length - all.length}</div><div className="text-xs text-muted">Boş</div></div>
         </div>
+        {queued > 0 && <p className="rounded-xl bg-warn/10 p-2 text-sm">{queued} cevap çevrimdışı verildi; bağlantı gelince değerlendirilip istatistiklerine eklenecek.</p>}
         {vals.length - correct > 0 && <p className="text-sm text-muted">Yanlışların otomatik olarak yanlış defterine eklendi ve tekrar takvimine alındı.</p>}
         <div className="flex gap-2">
           <Link href="/yanlislar" className="btn-ghost flex-1">Yanlış defteri</Link>
@@ -94,6 +108,7 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
 
   const optClass = (id: string) => {
     if (!res) return selected.includes(id) ? "border-brand bg-soft" : "border-line hover:border-brand/50";
+    if (res.pending) return selected.includes(id) ? "border-brand bg-soft" : "border-line opacity-70";
     if (res.correctIds.includes(id)) return "border-ok bg-ok/10";
     if (selected.includes(id)) return "border-bad bg-bad/10";
     return "border-line opacity-70";
@@ -128,7 +143,13 @@ export function Solver({ questions: initial, bookmarks, timerMin }: {
           ))}
         </ul>
 
-        {res && (
+        {res?.pending && (
+          <div className="rounded-xl bg-warn/10 p-3 text-sm">
+            <p className="font-semibold">📶 Çevrimdışı kaydedildi</p>
+            <p className="text-muted">Cevabın bu cihazda saklandı. Bağlantı gelince değerlendirilecek; açıklama ve doğru cevap o zaman yanlış defterinde görünür.</p>
+          </div>
+        )}
+        {res && !res.pending && (
           <div className={`space-y-2 rounded-xl p-3 text-sm ${res.isCorrect ? "bg-ok/10" : "bg-bad/10"}`}>
             <p className="font-semibold">{res.isCorrect ? "✅ Doğru!" : "❌ Yanlış"}</p>
             <p className="whitespace-pre-line leading-relaxed">{res.explanation}</p>

@@ -23,6 +23,10 @@ export function RegisterForm({ exams }: { exams: Exam[] }) {
       <div><label className="label" htmlFor="email">E-posta</label><input id="email" name="email" type="email" required className="input" autoComplete="email" /></div>
       <div><label className="label" htmlFor="password">Şifre (en az 8 karakter)</label><input id="password" name="password" type="password" minLength={8} required className="input" autoComplete="new-password" /></div>
       <ExamFields exams={exams} />
+      <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
+        <input type="checkbox" name="consent" required className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
+        <span><a href="/gizlilik" target="_blank" className="font-semibold text-brand underline">Kişisel verilerin işlenmesine ilişkin aydınlatma metnini</a> okudum; hesabımın oluşturulması ve çalışma verilerimin bu amaçla işlenmesini kabul ediyorum.</span>
+      </label>
       {state?.error && <p role="alert" className="text-sm text-bad">{state.error}</p>}
       <button className="btn-primary w-full" disabled={pending}>{pending ? "Hesap oluşturuluyor…" : "Hesap oluştur"}</button>
     </form>

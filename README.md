@@ -36,3 +36,10 @@ npm run dev
   Bellek içi oran sınırlayıcı (`src/lib/ratelimit.ts`) çoklu örnekte Redis tabanlı sürüme taşınmalıdır. Prisma havuzu: `DATABASE_URL` içinde `connection_limit`.
 - Performans testi (ayrı veritabanında): `DATABASE_URL=...sinav_perf npx tsx tests/perf/seed-perf.ts`, ardından `BASE=... AUTH_SECRET=... node tests/perf/load.mjs`.
 - Bilinen bağımlılık uyarıları: Prisma CLI (yalnız geliştirme aracı, Prisma 7 geçişiyle kapanır), Next içindeki postcss (yalnız derleme zamanı; Next 16 geçişiyle kapanır), exceljs→uuid (orta).
+
+## Üretim işletimi
+
+- **KVKK:** Kayıtta aydınlatma metni onayı zorunlu; onay zamanı ve metin sürümü (`src/lib/legal.ts`) saklanır. `/gizlilik` sayfası bir **şablondur**, yayın öncesi hukuki inceleme ve veri sorumlusu bilgileri gerekir. Öğrenci Profil → Verilerim'den verilerini JSON olarak indirir (`/api/hesap/veri`, şifre özeti hariç) veya şifre + "SİL" onayıyla hesabını siler: tüm eğitim verileri ve yüklenen dosyalar silinir, ödeme kayıtları kişi bağı kopartılarak saklanır.
+- **Çevrimdışı:** Soru çözerken bağlantı koparsa cevaplar tarayıcıda sıraya alınır ve bağlantı gelince otomatik gönderilir (`src/lib/offline-queue.ts`, `OfflineSync`). Değerlendirme yine sunucuda yapılır.
+- **Hatalar:** Özel hata/404 sayfaları; sunucu hataları `instrumentation.ts` ile tek satır JSON olarak loglanır (`src/lib/log.ts`). Sağlık kontrolü: `GET /api/health` (veritabanı erişilemezse 503).
+- **Yedekleme:** `scripts/backup.sh` (pg_dump, doğrulama, `KEEP_DAYS` sonrası otomatik silme) ve `scripts/restore.sh` (`CONFIRM=evet` gerektirir). Örnek zamanlama: `15 3 * * * cd /app && scripts/backup.sh`. Yedekleri sunucu dışında (ör. ayrı bir depolama alanında) da tutun; Neon gibi yönetilen veritabanlarında ayrıca sağlayıcının nokta-zamanlı geri yükleme özelliğini açın.
