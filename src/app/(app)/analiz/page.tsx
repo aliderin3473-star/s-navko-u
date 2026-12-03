@@ -37,7 +37,7 @@ export default async function Analiz() {
 
   return (
     <div className="space-y-4">
-      <div><Link href="/istatistik" className="text-xs text-muted">← İstatistikler</Link><h1 className="h1">Eksik Analizi</h1>
+      <div><h1 className="h1">Eksik Analizi</h1>
         <p className="text-sm text-muted">Çözdüğün sorulara ve yanlışlarına göre hangi derste, hangi konuda eksiğin olduğunu gösterir.</p></div>
 
       {!solved ? <div className="card text-center text-sm text-muted">Analiz için önce birkaç soru çöz. <Link href="/sorular" className="text-brand">Soru çöz →</Link></div> : <>

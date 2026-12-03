@@ -26,7 +26,7 @@ export default async function Ders({ params }: { params: Promise<{ subjectId: st
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <div><Link href="/dersler" className="text-xs text-muted">← Dersler</Link><h1 className="h1">{subject.name}</h1></div>
+        <div><h1 className="h1">{subject.name}</h1></div>
         <div className="flex gap-2"><Link href="/analiz" className="btn-ghost">Eksiklerim</Link><Link href={`/coz?subjectId=${subjectId}&count=20`} className="btn-primary">Karışık test</Link></div>
       </div>
       <ul className="space-y-2">
