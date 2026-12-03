@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarCheck, Home, RotateCcw, Target, User, Wrench, ClipboardList, BarChart3, Layers, NotebookPen, Library, Timer, Trophy, Bell, Crown } from "lucide-react";
+import { BookOpen, CalendarCheck, Home, RotateCcw, Target, User, ClipboardList, BarChart3, Layers, NotebookPen, Library, Timer, Trophy, Bell, Crown } from "lucide-react";
 
 const items = [
   { href: "/panel", label: "Ana Sayfa", Icon: Home },
@@ -45,12 +45,12 @@ export function BottomNav() {
   );
 }
 
-export function SideNav({ isAdmin }: { isAdmin: boolean }) {
+export function SideNav() {
   const path = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 bg-[#0f1238] p-4 text-slate-300 md:flex">
       <div className="mb-6 flex items-center gap-2 px-2 text-lg font-bold text-white"><span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600">🎓</span>Sınav<span className="text-blue-300">Koç</span></div>
-      {[...items, ...extra, ...(isAdmin ? [{ href: "/admin", label: "Yönetim", Icon: Wrench }] : [])].map(({ href, label, Icon }) => (
+      {[...items, ...extra].map(({ href, label, Icon }) => (
         <Link key={href} href={href}
           className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isActive(path, href) ? "bg-gradient-to-r from-blue-500 to-indigo-600 font-semibold text-white" : "hover:bg-white/5"}`}>
           <Icon size={18} />{label}

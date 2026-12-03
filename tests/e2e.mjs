@@ -145,12 +145,18 @@ ok(cronOk.status() === 200 && (await cronOk.json()).processed > 0, "cron tüm ö
 // Veri izolasyonu: başka kullanıcı ilk kullanıcının yanlışlarını görmez
 const ctx2 = await b.newContext(); const p2 = await ctx2.newPage();
 await p2.goto(BASE + "/giris"); await p2.fill("#email", "admin@sinav.local"); await p2.fill("#password", "admin12345");
-await p2.click("button:has-text('Giriş yap')"); await p2.waitForURL("**/admin"); ok(true, "admin girişi → /admin");
-await p.goto(BASE + "/admin"); ok(p.url().includes("/panel"), "öğrenci /admin'e erişemez");
+await p2.click("button:has-text('Giriş yap')"); ok(await vis(p2.getByText("yalnızca yönetim panelinden")), "yönetici öğrenci uygulamasına giriş yapamaz");
+await p2.goto(BASE + "/admin"); ok(p2.url().includes("/admin/giris"), "oturumsuz /admin → yönetici giriş sayfası");
+await p2.fill("#email", "admin@sinav.local"); await p2.fill("#password", "admin12345");
+await p2.click("button:has-text('Giriş yap')"); await p2.waitForURL("**/admin"); ok(true, "yönetici girişi ayrı sayfadan → /admin");
+ok((await p2.context().cookies()).some((c) => c.name === "asid" && c.sameSite === "Strict") && !(await p2.context().cookies()).some((c) => c.name === "sid"), "yönetici ayrı, sıkı oturum çerezi alır");
+await p.goto(BASE + "/admin"); ok(p.url().includes("/admin/giris"), "öğrenci oturumu yönetim paneline geçmez");
 
 // ---- Aşama 6: yönetim paneli ----
 ok((await p.request.get(BASE + "/api/admin/template?format=csv")).status() === 401, "öğrenci şablon/admin API'sine erişemez");
-await p.goto(BASE + "/admin/sorular"); ok(p.url().includes("/panel"), "öğrenci admin alt sayfalarına erişemez");
+await p.goto(BASE + "/admin/sorular"); ok(p.url().includes("/admin/giris"), "öğrenci admin alt sayfalarına erişemez");
+await p.goto(BASE + "/admin/giris"); await p.fill("#email", (await (await p.request.get(BASE + "/api/hesap/veri")).json()).data.email); await p.fill("#password", "guvenli123");
+await p.click("button:has-text('Giriş yap')"); ok(await vis(p.getByText("yönetim yetkisi yok")), "öğrenci hesabı yönetim paneline giriş yapamaz");
 const csvT = await p2.request.get(BASE + "/api/admin/template?format=csv"); ok(csvT.status() === 200 && (await csvT.text()).includes("ders;konu;alt_konu"), "CSV şablonu indirilir");
 const xT = await p2.request.get(BASE + "/api/admin/template?format=xlsx"); ok(xT.status() === 200 && (await xT.body()).subarray(0, 2).toString() === "PK", "Excel şablonu indirilir");
 const H = "ders;konu;alt_konu;tur;zorluk;soru;A;B;C;D;E;dogru;aciklama;kaynak;koken;telif;gorsel_url";

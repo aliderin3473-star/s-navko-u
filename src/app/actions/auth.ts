@@ -3,7 +3,8 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { createSession, destroySession } from "@/lib/auth";
+import { createAdminSession, createSession, destroyAdminSession, destroySession } from "@/lib/auth";
+import { logInfo } from "@/lib/log";
 import { rateLimit } from "@/lib/ratelimit";
 import { CONSENT_VERSION } from "@/lib/legal";
 
@@ -50,8 +51,29 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (!user || !(await bcrypt.compare(String(fd.get("password") ?? ""), user.passwordHash)))
     return { error: "E-posta veya şifre hatalı" };
   if (user.disabled) return { error: "Hesabınız askıya alınmış. Destek ile iletişime geçin." };
+  if (user.role === "ADMIN") return { error: "Yönetici hesapları yalnızca yönetim panelinden giriş yapabilir." };
   await createSession(user.id);
-  redirect(user.role === "ADMIN" ? "/admin" : "/panel");
+  redirect("/panel");
+}
+
+// Yönetim paneli girişi: ayrı sayfa, ayrı oturum, daha sıkı deneme sınırı.
+export async function adminLogin(_: FormState, fd: FormData): Promise<FormState> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (!rateLimit(`admin-login:${email}`, 5, 15 * 60_000)) return { error: "Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyin." };
+  const user = await db.user.findUnique({ where: { email } });
+  const valid = !!user && (await bcrypt.compare(String(fd.get("password") ?? ""), user.passwordHash));
+  if (!valid || user.role !== "ADMIN" || user.disabled) {
+    logInfo("admin-auth", "Başarısız yönetici girişi", { emailDomain: email.split("@")[1] ?? null });
+    return { error: "E-posta veya şifre hatalı ya da bu hesabın yönetim yetkisi yok." };
+  }
+  await createAdminSession(user.id);
+  logInfo("admin-auth", "Yönetici girişi", { userId: user.id });
+  redirect("/admin");
+}
+
+export async function adminLogout() {
+  await destroyAdminSession();
+  redirect("/admin/giris");
 }
 
 export async function logout() {

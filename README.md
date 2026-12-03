@@ -43,3 +43,11 @@ npm run dev
 - **Çevrimdışı:** Soru çözerken bağlantı koparsa cevaplar tarayıcıda sıraya alınır ve bağlantı gelince otomatik gönderilir (`src/lib/offline-queue.ts`, `OfflineSync`). Değerlendirme yine sunucuda yapılır.
 - **Hatalar:** Özel hata/404 sayfaları; sunucu hataları `instrumentation.ts` ile tek satır JSON olarak loglanır (`src/lib/log.ts`). Sağlık kontrolü: `GET /api/health` (veritabanı erişilemezse 503).
 - **Yedekleme:** `scripts/backup.sh` (pg_dump, doğrulama, `KEEP_DAYS` sonrası otomatik silme) ve `scripts/restore.sh` (`CONFIRM=evet` gerektirir). Örnek zamanlama: `15 3 * * * cd /app && scripts/backup.sh`. Yedekleri sunucu dışında (ör. ayrı bir depolama alanında) da tutun; Neon gibi yönetilen veritabanlarında ayrıca sağlayıcının nokta-zamanlı geri yükleme özelliğini açın.
+
+## Öğrenci uygulaması ve yönetim paneli
+
+Tek uygulama, iki ayrı ekran grubu:
+- **Öğrenci uygulaması:** `/giris`, `/kayit`, `/panel` ve diğer öğrenci sayfaları. Yönetici hesapları buradan giriş yapamaz.
+- **Yönetim paneli:** `/admin/giris` üzerinden ayrı giriş; ayrı oturum çerezi (`asid`, 12 saat, `SameSite=Strict`). Sorular, toplu Excel/CSV aktarımı, sınav/ders/konu içerikleri, kaynaklar, kullanıcılar ve bildirimler buradan yönetilir. Öğrenci hesapları panele giremez; öğrenci uygulamasında panele bağlantı yoktur.
+- İki taraf aynı veritabanını kullanır: panelden yüklenen içerik öğrencilere anında görünür.
+- İsteğe bağlı: `APP_MODE=student` / `APP_MODE=admin` ile aynı kod iki ayrı adreste yayınlanabilir (öğrenci adresinde panel tamamen 404 olur). Varsayılan `all`: ikisi aynı adreste.

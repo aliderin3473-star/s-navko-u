@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getUser } from "@/lib/auth";
+import { getAdmin } from "@/lib/auth";
 import { TEMPLATE_EXAMPLE, TEMPLATE_HEADERS } from "@/lib/importer";
 
 const HELP = [["Sütun", "Açıklama"], ["ders / konu", "Sistemdeki adla aynı olmalı (büyük/küçük harf önemsiz)"], ["alt_konu", "Opsiyonel; yoksa oluşturulur"],
@@ -7,8 +7,7 @@ const HELP = [["Sütun", "Açıklama"], ["ders / konu", "Sistemdeki adla aynı o
   ["dogru", "Örn. B; çoklu için A,C"], ["aciklama", "Zorunlu: çözüm açıklaması"], ["kaynak", "Zorunlu: sorunun kaynağı"], ["koken", "OZGUN veya CIKMIS"], ["telif", "Telif/izin bilgisi (çıkmış sorularda önerilir)"], ["gorsel_url", "Opsiyonel https bağlantısı"]];
 
 export async function GET(req: Request) {
-  const u = await getUser();
-  if (u?.role !== "ADMIN") return new NextResponse("Yetkisiz", { status: 401 });
+  if (!(await getAdmin())) return new NextResponse("Yetkisiz", { status: 401 });
   if (new URL(req.url).searchParams.get("format") === "xlsx") {
     const ExcelJS = (await import("exceljs")).default;
     const wb = new ExcelJS.Workbook();

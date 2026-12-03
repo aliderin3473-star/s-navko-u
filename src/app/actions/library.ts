@@ -3,21 +3,11 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { MAX_BYTES, newKey, sniff, storage } from "@/lib/storage";
+import { storage } from "@/lib/storage";
+import { storeUpload } from "@/lib/uploads";
 import { rateLimit } from "@/lib/ratelimit";
 
 export type UploadState = { error?: string; ok?: boolean } | undefined;
-
-export async function storeUpload(userId: string, file: File, allow: string[]) {
-  if (!file || file.size === 0) throw new Error("Dosya seçin");
-  if (file.size > MAX_BYTES) throw new Error("Dosya en fazla 25 MB olabilir");
-  const buf = Buffer.from(await file.arrayBuffer());
-  const t = sniff(buf);
-  if (!t || !allow.includes(t.kind)) throw new Error("Desteklenmeyen dosya türü");
-  const key = newKey(userId);
-  await storage.put(key, buf);
-  return db.uploadedFile.create({ data: { userId, name: file.name.slice(0, 200), mime: t.mime, size: buf.length, path: key } }).then((f) => ({ ...f, kind: t.kind }));
-}
 
 export async function addResource(_: UploadState, fd: FormData): Promise<UploadState> {
   const user = await requireUser();

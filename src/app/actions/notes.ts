@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { review } from "@/lib/srs";
-import { storeUpload } from "@/app/actions/library";
+import { storeUpload } from "@/lib/uploads";
 
 const topicOrNull = (v: FormDataEntryValue | null) => (v ? String(v) : null);
 

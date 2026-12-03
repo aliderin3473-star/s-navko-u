@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
-import { getUser } from "@/lib/auth";
+import { getAdmin, getUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { storage } from "@/lib/storage";
 
 // Dosyaya yalnızca sahibi (veya platform kaynağıysa giriş yapmış herkes) erişebilir.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getUser();
+  // Yönetim panelinden (yönetici oturumu) tüm dosyalar, öğrenci uygulamasından yalnızca kendi dosyaları ve platform kaynakları.
+  const admin = await getAdmin();
+  const user = admin ?? (await getUser());
   if (!user) return new NextResponse("Yetkisiz", { status: 401 });
   const { id } = await params;
   const f = await db.uploadedFile.findUnique({ where: { id }, include: { resource: { select: { userId: true } } } });
-  const allowed = f && (f.userId === user.id || (f.resource && f.resource.userId === null) || user.role === "ADMIN");
+  const allowed = f && (f.userId === user.id || (f.resource && f.resource.userId === null) || !!admin);
   if (!f || !allowed) return new NextResponse("Bulunamadı", { status: 404 });
   const data = await storage.get(f.path);
   const download = new URL(req.url).searchParams.has("indir");

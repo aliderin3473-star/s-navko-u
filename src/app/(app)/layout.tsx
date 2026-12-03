@@ -6,7 +6,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   return (
     <div className="flex min-h-dvh">
-      <SideNav isAdmin={user.role === "ADMIN"} />
+      <SideNav />
       <main className="mx-auto w-full max-w-3xl px-4 pb-32 pt-5 md:pb-10">{children}</main>
       <OfflineSync />
       <BottomNav />

@@ -1,9 +1,9 @@
 "use client";
 import { useActionState } from "react";
-import { login, register } from "@/app/actions/auth";
+import { adminLogin, login, register } from "@/app/actions/auth";
 
-export function LoginForm() {
-  const [state, action, pending] = useActionState(login, undefined);
+export function LoginForm({ admin = false }: { admin?: boolean }) {
+  const [state, action, pending] = useActionState(admin ? adminLogin : login, undefined);
   return (
     <form action={action} className="space-y-3">
       <div><label className="label" htmlFor="email">E-posta</label><input id="email" name="email" type="email" required className="input" autoComplete="email" /></div>
@@ -15,6 +15,8 @@ export function LoginForm() {
 }
 
 type Exam = { id: string; name: string; subjects: { id: string; name: string }[] };
+export const AdminLoginForm = () => <LoginForm admin />;
+
 export function RegisterForm({ exams }: { exams: Exam[] }) {
   const [state, action, pending] = useActionState(register, undefined);
   return (

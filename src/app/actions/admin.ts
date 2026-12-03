@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { parseCSV, validateRows, type ImportRow, type ImportIssue } from "@/lib/importer";
-import { storeUpload } from "@/app/actions/library";
+import { storeUpload } from "@/lib/uploads";
 import { storage } from "@/lib/storage";
 
 // Her yönetici işlemi: yetki kontrolü + sistem logu
