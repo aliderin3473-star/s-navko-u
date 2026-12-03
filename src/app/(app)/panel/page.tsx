@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  BarChart3, BookOpen, CalendarDays, ChevronRight, Clock, ClipboardList, Flame, Layers, Library, Search,
+  BarChart3, BookOpen, CalendarDays, ChevronRight, Clock, ClipboardList, Flame, Layers, Library, Search, Calculator,
   Play, Sparkles, Target, Timer, Trophy, XCircle, CheckCircle2, BookMarked, CalendarCheck,
 } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
@@ -77,6 +77,7 @@ export default async function Panel() {
     { href: "/program", label: "Çalışma Programı", Icon: CalendarCheck, c: "from-emerald-500 to-green-600" },
     { href: "/istatistik", label: "İstatistikler", Icon: BarChart3, c: "from-teal-500 to-emerald-600" },
     { href: "/analiz", label: "Eksik Analizi", Icon: Search, c: "from-rose-500 to-pink-600" },
+    { href: "/puan", label: "Puan Hesapla", Icon: Calculator, c: "from-cyan-500 to-sky-600" },
     { href: "/kartlar", label: "Flashcard", Icon: Layers, c: "from-indigo-500 to-blue-600" },
     { href: "/kutuphane", label: "Kütüphane", Icon: Library, c: "from-fuchsia-500 to-purple-600" },
     { href: "/odak", label: "Pomodoro", Icon: Timer, c: "from-orange-500 to-amber-500" },
@@ -179,7 +180,7 @@ export default async function Panel() {
       )}
 
       {/* HIZLI ERİŞİM */}
-      <section className="grid grid-cols-5 gap-2">
+      <section className="grid grid-cols-4 gap-2 sm:grid-cols-6">
         {quick.map(({ href, label, Icon, c }) => {
           const inner = (
             <>

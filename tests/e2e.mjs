@@ -43,6 +43,12 @@ ok(await vis(p.getByText("Ders ders durumun")) && await vis(p.getByText("Anayasa
 await p.screenshot({ path: SHOTS + "/analiz.png", fullPage: true });
 if (wrong) { ok(await p.getByTestId("weak-topic").count() >= 1, "yanlış yapılan konu eksik olarak bildirilir"); ok(await vis(p.getByText("Dikkat hatası")), "yanlış nedeni analizde"); await p.getByTestId("weak-topic").first().getByText("10 soru çöz").click(); await p.waitForURL(/topicId=/); ok(true, "eksik konudan teste geçilir"); }
 await p.goto(BASE + "/sorular"); ok(await p.getByText("Favoriler (1)").isVisible(), "favori sayısı soru bankasında");
+await p.goto(BASE + "/puan"); ok(await p.locator("#ps-exam").inputValue() === "HMGS", "puan hesaplama profildeki sınavla açılır");
+await p.fill("input[aria-label='Hukuk ve hukuk dışı sorular doğru']", "90"); await p.fill("input[aria-label='Hukuk ve hukuk dışı sorular yanlış']", "8");
+ok(await p.getByTestId("net-hk").innerText() === "88" && (await p.getByTestId("score-HMGS").innerText()).includes("73,33") && (await p.getByTestId("score-HMGS").innerText()).includes("Barajı geçiyor"), "HMGS net ve tahmini puan (4 yanlış 1 doğru)");
+await p.selectOption("#ps-exam", "YKS"); await p.fill("input[aria-label='Türkçe doğru']", "30"); await p.fill("input[aria-label='Türkçe yanlış']", "4"); await p.fill("#ps-dip", "85");
+ok(await p.getByTestId("net-tr").innerText() === "29" && (await p.getByTestId("score-TYT").innerText()).includes("OBP 51") && (await p.getByTestId("score-SAY").innerText()).includes("Hesaplanmadı"), "YKS: TYT puanı + OBP, AYT'siz SAY hesaplanmaz");
+await p.screenshot({ path: SHOTS + "/puan.png", fullPage: true });
 
 // Konu durumu
 await p.goto(BASE + "/dersler"); await p.click("text=Anayasa Hukuku");

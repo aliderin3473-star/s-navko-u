@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarCheck, Home, RotateCcw, Target, User, ClipboardList, BarChart3, Layers, NotebookPen, Library, Timer, Trophy, Bell, Crown, Search } from "lucide-react";
+import { BookOpen, CalendarCheck, Home, RotateCcw, Target, User, ClipboardList, BarChart3, Layers, NotebookPen, Library, Timer, Trophy, Bell, Crown, Search, Calculator } from "lucide-react";
 
 const items = [
   { href: "/panel", label: "Ana Sayfa", Icon: Home },
@@ -15,6 +15,7 @@ const extra = [
   { href: "/denemeler", label: "Denemeler", Icon: ClipboardList },
   { href: "/istatistik", label: "İstatistikler", Icon: BarChart3 },
   { href: "/analiz", label: "Eksik Analizi", Icon: Search },
+  { href: "/puan", label: "Puan Hesapla", Icon: Calculator },
   { href: "/kartlar", label: "Flashcard", Icon: Layers },
   { href: "/notlar", label: "Not Defteri", Icon: NotebookPen },
   { href: "/kutuphane", label: "Kütüphane", Icon: Library },

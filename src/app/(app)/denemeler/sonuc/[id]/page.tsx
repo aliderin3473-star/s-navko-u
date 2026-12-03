@@ -22,7 +22,7 @@ export default async function Sonuc({ params }: { params: Promise<{ id: string }
   const diff = prev ? Math.round((r.net - prev.net) * 100) / 100 : null;
   return (
     <div className="space-y-4">
-      <div><Link href="/denemeler" className="text-xs text-muted">← Denemeler</Link><h1 className="h1">{r.mockExam.title} — Sonuç</h1></div>
+      <div><Link href="/denemeler" className="text-xs text-muted">← Denemeler</Link><h1 className="h1">{r.mockExam.title} — Sonuç</h1><Link href="/puan" className="text-xs font-semibold text-brand">Tahmini puanımı hesapla →</Link></div>
       <section className="rounded-3xl bg-gradient-to-br from-indigo-600 to-blue-600 p-5 text-white">
         <p className="text-sm text-blue-100">Toplam net</p>
         <p className="text-4xl font-extrabold">{r.net.toLocaleString("tr-TR")}</p>
