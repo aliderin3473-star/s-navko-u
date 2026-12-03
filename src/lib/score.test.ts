@@ -29,3 +29,21 @@ describe("puan hesaplama", () => {
     expect(calcScore("HMGS", { hk: { d: 80, y: 12 } }).scores[0].passed).toBe(false);
   });
 });
+
+describe("YKS kılavuz yöntemi", () => {
+  it("TYT puanı yalnızca Türkçe veya Temel Matematik'ten 0,5 ham puanla hesaplanır (Tablo 1D)", () => {
+    expect(calcScore("YKS", { sos: { d: 15, y: 0 }, fen: { d: 15, y: 0 } }).scores[0].valid).toBe(false);
+    expect(calcScore("YKS", { mat: { d: 1, y: 2 } }).scores[0].valid).toBe(true); // 1 - 0,5 = 0,5
+  });
+  it("puanlar 100-500 aralığında ve netle birlikte artar", () => {
+    const a = calcScore("YKS", { tr: { d: 25, y: 5 }, mat: { d: 15, y: 5 } }).scores[0].ham!;
+    const b = calcScore("YKS", { tr: { d: 30, y: 5 }, mat: { d: 15, y: 5 } }).scores[0].ham!;
+    expect(a).toBeGreaterThan(100); expect(b).toBeGreaterThan(a); expect(b).toBeLessThan(500);
+  });
+  it("SAY için AYT Matematik veya Fen Bilimleri testinden 0,5 net gerekir; EA için Fen yetmez", () => {
+    const e = { tr: { d: 30, y: 0 }, mat: { d: 20, y: 0 }, fiz: { d: 5, y: 0 } };
+    const r = calcScore("YKS", e).scores;
+    expect(r.find((s) => s.key === "SAY")!.valid).toBe(true);
+    expect(r.find((s) => s.key === "EA")!.valid).toBe(false);
+  });
+});

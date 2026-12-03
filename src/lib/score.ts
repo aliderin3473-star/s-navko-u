@@ -3,9 +3,53 @@
 // sonuç her zaman "tahmini" olarak gösterilir. Katsayılar tek yerde tutulur, yıllık güncellenebilir.
 export type Section = { key: string; name: string; q: number; group?: string };
 export type ScoreType = { key: string; name: string; base: number; coef: Record<string, number>; requires?: string[] };
-export type ScoreConfig = { name: string; sections: Section[]; penalty: number; max: number; types: ScoreType[]; obp?: boolean; pass?: number; note: string };
+export type ScoreConfig = { name: string; sections: Section[]; penalty: number; max: number; types: ScoreType[]; obp?: boolean; pass?: number; note: string; method?: "standart" };
 
-const TYT40 = { tr: 1.32, sos: 1.36, mat: 1.32, fen: 1.36 }; // TYT'nin yerleştirme puanına %40 katkısı
+// ---- YKS: 2025-YKS Kılavuzu 3.10.1, Tablo 1C/1D/1E ve 4.1-4.2'ye göre ----
+// Ham puan = D - Y/4 → her test için standart puan SP = 50 + 10·(ham - ort)/ss
+// → ağırlıklı puan (A-TYT, A-SAY, A-EA, A-SÖZ) → 100-500 aralığına dönüştürme → + 0,12·OBP
+// ÖNEMLİ: Kılavuz ortalama ve standart sapmayı son sınıf adaylarından alır; bu değerler sınavdan sonra
+// ÖSYM "Sayısal Bilgiler" belgesinde yayımlanır. Aşağıdakiler 2025-YKS TÜM ADAYLAR değerleridir ve
+// haber kaynaklarından alınmıştır (ÖSYM belgesiyle doğrulanmalı). Yeni yıl verisi gelince yalnızca burayı güncelleyin.
+export const YKS_PARAMS = {
+  year: 2025, source: "2025-YKS test ortalamaları ve standart sapmaları (tüm adaylar; haber kaynakları, ÖSYM belgesiyle doğrulanmalı)",
+  stats: {
+    tr: [21.243, 7.848], sos: [9.496, 4.042], mat: [6.006, 7.067], fen: [4.122, 4.862],
+    edb: [6.63, 5.452], tar1: [2.243, 2.423], cog1: [2.646, 1.856], tar2: [1.426, 1.965], cog2: [2.035, 2.8],
+    fel: [2.365, 2.386], din: [1.473, 1.796], amat: [6.79, 8.12], fiz: [2.732, 3.384], kim: [1.758, 3.229], bio: [2.556, 2.327],
+  } as Record<string, [number, number]>,
+};
+// Tablo 1C (TYT) ve Tablo 1E (SAY/EA/SÖZ) ağırlıkları, %
+const W_TYT: Record<string, number> = { tr: 33, sos: 17, mat: 33, fen: 17 };
+const W_AYT: Record<string, Record<string, number>> = {
+  SAY: { amat: 30, fiz: 10, kim: 10, bio: 10 },
+  EA: { amat: 30, edb: 18, tar1: 7, cog1: 5 },
+  SOZ: { edb: 18, tar1: 7, cog1: 5, tar2: 8, cog2: 8, fel: 9, din: 5 },
+};
+// Tablo 1D: ağırlıklı puan için ilgili testlerin en az birinden ≥ 0,5 ham puan (AYT testleri bütün olarak)
+const sum = (h: Record<string, number>, ks: string[]) => ks.reduce((a, k) => a + (h[k] ?? 0), 0);
+const AYT_FEN = ["fiz", "kim", "bio"], AYT_TDE = ["edb", "tar1", "cog1"], AYT_SB2 = ["tar2", "cog2", "fel", "din"];
+const RULE: Record<string, (h: Record<string, number>) => boolean> = {
+  TYT: (h) => (h.tr ?? 0) >= 0.5 || (h.mat ?? 0) >= 0.5,
+  SAY: (h) => (h.amat ?? 0) >= 0.5 || sum(h, AYT_FEN) >= 0.5,
+  EA: (h) => (h.amat ?? 0) >= 0.5 || sum(h, AYT_TDE) >= 0.5,
+  SOZ: (h) => sum(h, AYT_TDE) >= 0.5 || sum(h, AYT_SB2) >= 0.5,
+};
+function ykaSp(k: string, ham: number) { const [m, sd] = YKS_PARAMS.stats[k]; return 50 + (10 * (ham - m)) / sd; }
+function weighted(type: string, h: Record<string, number>) {
+  const tyt = Object.entries(W_TYT).reduce((a, [k, w]) => a + (w / 100) * ykaSp(k, h[k] ?? 0), 0);
+  if (type === "TYT") return tyt;
+  return 0.4 * tyt + Object.entries(W_AYT[type]).reduce((a, [k, w]) => a + (w / 100) * ykaSp(k, h[k] ?? 0), 0);
+}
+// ÖSYM A puanlarını adayların en düşük/en yüksek değerine göre 100-500'e dönüştürür. Gerçek uç değerler
+// yayımlanmadığı için uçlar "tüm testler 0 net" ve "tüm testler tam net" olarak alınır (yaklaşım).
+export function yksScaled(type: string, ham: Record<string, number>, q: Record<string, number>) {
+  const keys = [...Object.keys(W_TYT), ...(type === "TYT" ? [] : Object.keys(W_AYT[type]))];
+  const lo = weighted(type, {}), hi = weighted(type, Object.fromEntries(keys.map((k) => [k, q[k]])));
+  const a = weighted(type, ham);
+  return Math.min(500, Math.max(100, 100 + (400 * (a - lo)) / (hi - lo)));
+}
+
 export const SCORE: Record<string, ScoreConfig> = {
   YKS: {
     name: "YKS (TYT-AYT)", penalty: 4, max: 500, obp: true,
@@ -19,13 +63,12 @@ export const SCORE: Record<string, ScoreConfig> = {
       { key: "cog2", name: "Coğrafya-2", q: 11, group: "AYT" }, { key: "fel", name: "Felsefe Grubu", q: 12, group: "AYT" },
       { key: "din", name: "Din Kültürü", q: 6, group: "AYT" },
     ],
+    method: "standart",
     types: [
-      { key: "TYT", name: "TYT", base: 100, coef: { tr: 3.3, sos: 3.4, mat: 3.3, fen: 3.4 } },
-      { key: "SAY", name: "Sayısal", base: 100, coef: { ...TYT40, amat: 3.0, fiz: 2.85, kim: 3.07, bio: 3.07 }, requires: ["amat", "fiz", "kim", "bio"] },
-      { key: "EA", name: "Eşit Ağırlık", base: 100, coef: { ...TYT40, amat: 3.0, edb: 3.0, tar1: 2.8, cog1: 3.33 }, requires: ["amat", "edb", "tar1", "cog1"] },
-      { key: "SOZ", name: "Sözel", base: 100, coef: { ...TYT40, edb: 3.0, tar1: 2.8, cog1: 3.33, tar2: 2.91, cog2: 2.91, fel: 3.0, din: 3.33 }, requires: ["edb", "tar1", "cog1", "tar2", "cog2", "fel", "din"] },
+      { key: "TYT", name: "TYT", base: 0, coef: {} }, { key: "SAY", name: "Sayısal", base: 0, coef: {} },
+      { key: "EA", name: "Eşit Ağırlık", base: 0, coef: {} }, { key: "SOZ", name: "Sözel", base: 0, coef: {} },
     ],
-    note: "TYT puanı için en az bir TYT testinde 0,5 net gerekir. OBP katkısı: diploma notu × 5 × 0,12 (geçen yıl bir programa yerleştiysen 0,06).",
+    note: "2025-YKS Kılavuzu yöntemiyle: her testin standart puanı, Tablo 1C/1E ağırlıkları (TYT: Türkçe %33, Sosyal %17, Temel Mat. %33, Fen %17; SAY/EA/SÖZ'de TYT %40), 100-500 dönüşümü ve 0,12 × OBP. TYT puanı için Türkçe veya Temel Matematik'ten en az 0,5 net; SAY/EA/SÖZ için ilgili AYT testlerinden en az 0,5 net gerekir. DİL puanı (YDT) henüz hesaplanmıyor.",
   },
   KPSS: {
     name: "KPSS (Lisans GY-GK)", penalty: 4, max: 100,
@@ -84,11 +127,12 @@ export function calcScore(code: string, entry: Entry, opt: { diploma?: number; p
   const nets: Record<string, number> = {}; const rows = cfg.sections.map((s) => { const r = netOf(s, entry[s.key], cfg.penalty); nets[s.key] = r.net; return { ...s, ...r }; });
   const dip = opt.diploma != null && opt.diploma >= 50 && opt.diploma <= 100 ? opt.diploma : null;
   const obp = cfg.obp && dip != null ? Math.round(dip * 5 * (opt.placedLastYear ? 0.06 : 0.12) * 100) / 100 : 0;
-  const tytOk = code !== "YKS" || ["tr", "sos", "mat", "fen"].some((k) => nets[k] >= 0.5);
+  const std = cfg.method === "standart", qs = Object.fromEntries(cfg.sections.map((x) => [x.key, x.q]));
+  const tytOk = !std || RULE.TYT(nets);
   const scores = cfg.types.map((t) => {
-    const raw = t.base + Object.entries(t.coef).reduce((a, [k, c]) => a + c * Math.max(0, nets[k] ?? 0), 0);
+    const raw = std ? yksScaled(t.key, nets, qs) : t.base + Object.entries(t.coef).reduce((a, [k, c]) => a + c * Math.max(0, nets[k] ?? 0), 0);
     const ham = Math.round(Math.min(cfg.max, Math.max(0, raw)) * 100) / 100;
-    const valid = tytOk && (!t.requires || t.requires.some((k) => (nets[k] ?? 0) > 0));
+    const valid = tytOk && (std ? (t.key === "TYT" || RULE[t.key](nets)) : (!t.requires || t.requires.some((k) => (nets[k] ?? 0) > 0)));
     return { key: t.key, name: t.name, valid, ham: valid ? ham : null, total: valid ? Math.round((ham + obp) * 100) / 100 : null,
       passed: cfg.pass != null && valid ? ham >= cfg.pass : null };
   });
